@@ -1,0 +1,122 @@
+/* Aura content. Plain data only. */
+var D = window.D = {};
+D.levels = [
+  {n:'Static', xp:0, o1:'#E5E7EB', o2:'#64748B'},
+  {n:'Signal', xp:150, o1:'#7DB4FF', o2:'#1D4ED8'},
+  {n:'Current', xp:450, o1:'#5EEAD4', o2:'#0F766E'},
+  {n:'Pulse', xp:1000, o1:'#C4B5FD', o2:'#6D28D9'},
+  {n:'Aura', xp:2000, o1:'#FDE68A', o2:'#B45309'}
+];
+/* Fixed rewards, always shown before you start. */
+D.xp = {min1:10, cloud1:10, cloud5:20, cloud10:30, sigh:20, ground:10, urge:25, mission:20, missionAwk:40,
+  missing:20, burn:10, review:15, slower:5, amor:10, three:5, mirror:5, ego:5, ford:5, walk:5, plan:10, game:5, letter:10, identity:5};
+D.toolNames = {min1:'1-Minute Minimum', cloud1:'Cloud Watching', cloud5:'Cloud Watching', cloud10:'Cloud Watching', sigh:'Cyclic Sighing',
+  ground:'5-4-3-2-1 Grounding', urge:'Urge surfed', mission:'Social mission', missionAwk:'Social mission', missing:'Missing her, handled',
+  burn:'Released the shame', review:'Evening Review', slower:'Speak 10% Slower', amor:'Amor Fati', three:'3-Second Rule', mirror:'Mirror Rule',
+  ego:'Ego Shield check', ford:'F.O.R.D.', walk:'The Walk-Away', plan:'If-then plan', game:'Block game', letter:'Cold-State Letter', identity:'Who am I now?'};
+/* His Deep Aura Master Blueprint. f: d = Daily, w = When it happens. done: XP tool ids that tick it. */
+D.phases = [
+  {n:'Phase 1: The Monk Practice', s:'Internal Anchor', items:[
+    {id:'cloud', t:'10-Minute Cloud Watching', a:'Anchor: sitting on the floor', f:'d', go:'#/calm/cloud', done:['cloud1','cloud5','cloud10']},
+    {id:'ground', t:'The 5-4-3-2-1 Grounding', a:'Panic in public', f:'w', go:'#/calm/ground', done:['ground']}]},
+  {n:'Phase 2: School & Social Mastery', s:'External Aura', items:[
+    {id:'slower', t:'Speak 10% Slower', a:'Anchor: doorways', f:'d', go:'#/social/card/slower', done:['slower']},
+    {id:'amor', t:'Amor Fati (Love the Awkwardness)', a:'Anchor: blushing', f:'w', go:'#/social/card/amor', done:['amor','missionAwk']},
+    {id:'three', t:'The 3-Second Rule', a:'An opening appears', f:'w', go:'#/social/card/three', done:['three']},
+    {id:'ford', t:'The F.O.R.D. Cheat Code', a:'Mind goes blank', f:'w', go:'#/social/ford', done:['ford']},
+    {id:'walk', t:'The Walk-Away (No Interviews)', a:'Dry answers', f:'w', go:'#/social/walk', done:['walk']},
+    {id:'mirror', t:'The Mirror Rule', a:'"Mad face" spotted', f:'w', go:'#/social/card/mirror', done:['mirror']}]},
+  {n:'Phase 3: Deep Recovery', s:'Rewiring Dopamine & Ego', items:[
+    {id:'label', t:'Label the Urge', a:'Say the feeling out loud', f:'w', go:'#/sos', done:['urge']},
+    {id:'repair', t:'The 90-Second Dopamine Repair', a:'Anchor: the phone charger', f:'w', go:'#/sos', done:['urge']},
+    {id:'shame', t:"Release the Ex's Shame", a:'Daily reminder', f:'d', go:'#/unlearn/burn', done:['burn']}]},
+  {n:'Phase 4: Emergency Protocols', s:'Failures & Low Battery Mode', items:[
+    {id:'min1', t:'The 1-Minute Minimum', a:'Dead days', f:'w', go:'#/minimum', done:['min1']},
+    {id:'seneca', t:'The Seneca Rule', a:'After a flat tire', f:'w', go:'#/reset/tire', done:['plan']},
+    {id:'review', t:'The Evening Review', a:'9:00 PM', f:'d', go:'#/review', done:['review']}]}
+];
+D.feelings = ['lonely','bored','stressed','tired','sad','angry','restless','thinking about her'];
+D.places = ['In bed','Bedroom','Bathroom','Living room','School','Out','Other'];
+D.halt = ['Hungry','Angry','Lonely','Tired','Bored','Stressed','Other'];
+D.whens = ['Morning','Afternoon','Evening','Late night'];
+D.thoughts = ['worrying','remembering','planning','judging','wanting'];
+D.quotes = [
+  ['We suffer more often in imagination than in reality.', 'Seneca, Letters to Lucilius 13'],
+  ['See that you never do that again; this time I pardon you.', 'Seneca, On Anger 3.36'],
+  ['Some things are within our power, while others are not.', 'Epictetus, Enchiridion 1'],
+  ['People are disturbed not by things, but by their opinions about things.', 'Epictetus, Enchiridion 5'],
+  ['The impediment to action advances action. What stands in the way becomes the way.', 'Marcus Aurelius, Meditations 5.20'],
+  ['If you are distressed by anything external, the pain is not due to the thing itself, but to your estimate of it; and this you have the power to revoke at any moment.', 'Marcus Aurelius, Meditations 8.47'],
+  ['My formula for greatness in a human being is amor fati.', 'Nietzsche, Ecce Homo'],
+  ["In the beginner's mind there are many possibilities, but in the expert's there are few.", 'Shunryu Suzuki, Zen Mind, Beginner\'s Mind']
+];
+/* Exposure ladder, easy to hard. lv = difficulty 1-4. */
+D.missions = [
+  {lv:1, t:'Walk through a doorway and say your next sentence 10% slower.'},
+  {lv:1, t:'Make eye contact with someone and give a small nod.'},
+  {lv:1, t:'Thank a cashier while making eye contact.'},
+  {lv:1, t:'Ask a store employee where something is.'},
+  {lv:2, t:'Ask a classmate about homework or the schedule.'},
+  {lv:2, t:'Give a guy at school a specific compliment (shoes, a good play).'},
+  {lv:2, t:'Ask one follow-up question in any conversation.'},
+  {lv:2, t:'Join a group conversation and add one comment.'},
+  {lv:3, t:'Speak up once in class.'},
+  {lv:3, t:"Pretzel Mode: ask someone about what they're eating, holding, or wearing."},
+  {lv:3, t:'Text a friend first (a no-guilt template counts).'},
+  {lv:3, t:'Invite a friend to play or hang out.'},
+  {lv:3, t:'Hold a calm 2-second pause before answering someone.'},
+  {lv:4, t:"Shame-attack: ask a shop for something it obviously doesn't sell, say thanks, and leave."},
+  {lv:4, t:'Use F.O.R.D. for a 2-minute conversation with a classmate.'},
+  {lv:4, t:'Start a conversation with a girl using F.O.R.D. and the Rule of Two.'}
+];
+D.ford = [
+  {k:'F', n:'Family / Friends', o:'You got siblings?', f:['Older or younger?','Do you actually get along?']},
+  {k:'F', n:'Family / Friends', o:'Who do you usually hang with?', f:['How did you meet them?','What do you guys usually do?']},
+  {k:'O', n:'Occupation (school)', o:"What's your schedule like this term?", f:["Which one's the worst?",'Why did you pick that one?']},
+  {k:'O', n:'Occupation (school)', o:'Which class is the worst?', f:['Is it the teacher or the subject?',"What would you rather be taking?"]},
+  {k:'R', n:'Recreation', o:'Is that pretzel actually good?', f:['Where did you get it?',"What's the best thing they have?"], pretzel:true},
+  {k:'R', n:'Recreation', o:'What do you do after school?', f:['How did you get into that?','Are you any good?']},
+  {k:'D', n:'Dreams (plans)', o:'Any plans for the break?', f:['Going anywhere?',"What's the best part?"]},
+  {k:'D', n:'Dreams (plans)', o:'What do you want to do after school?', f:['What got you into that?',"What's the dream version?"]},
+  {k:'P', n:'Pretzel Mode', o:"Ask about what's right in front of them: food, a hoodie, a sticker, the game they're playing.", f:['Wait, how did that happen?',"What's that like?"], pretzel:true}
+];
+D.followups = ['Wait, how did that happen?', "What's that like?", 'Why that one?'];
+D.replies = ['yo my bad, just saw this', 'haha facts. long week, catch up tmrw?', "can't rn but I'm down another time",
+  'sorry for the late reply, been on low battery', "lol late to this but yes", "all good, what's up?"];
+D.planFor = {
+  late:'If it\'s after 11 PM, then my phone charges outside my room.',
+  Lonely:'If I feel lonely, then I text one friend before anything else.',
+  Bored:'If I\'m bored, then I hit SOS and pick a game with a stop time.',
+  Tired:'If I\'m wiped out, then I go to sleep instead of scrolling.',
+  Angry:'If I\'m angry, then I drop and do pushups first.',
+  Hungry:'If I\'m hungry, then I eat something real first.',
+  Stressed:'If I\'m stressed, then I do 5 minutes of cyclic sighing.',
+  Other:'If the urge shows up, then I hit SOS before I touch anything else.'
+};
+/* Quick cards. ev: strong | some | philo | street. why: research card ids. */
+D.cards = {
+  slower:{t:'Speak 10% Slower', a:'Anchor: doorways', ev:'street', xp:'slower', btn:'Did it today',
+    b:['Every time you walk through a doorway, your next sentence comes out 10% slower.', 'Nerves speed you up. Slowing down usually just brings you back to normal speed, and it gives your brain a second to catch up. Slow and steady reads as calm.'], why:['safety']},
+  amor:{t:'Amor Fati (Love the Awkwardness)', a:'Anchor: blushing', ev:'philo', xp:'amor', btn:'Log an awkward rep (double XP)',
+    b:['Face heating up? That\'s your cue. Say it inside: "Good. I needed that heavy weight practice."', 'Awkward moments are where the rewiring happens. Your brain predicted disaster, you survived, and it learns the prediction was wrong.'], why:['exposure','shameattack']},
+  three:{t:'The 3-Second Rule', a:'An opening appears', ev:'street', xp:'three', btn:'Used it today',
+    b:['An opening shows up, you move within 3 seconds. Say the first normal thing.', 'Waiting gives your brain time to build a list of reasons not to. The fast rush you feel is adrenaline. It feels huge and does no damage.'], why:['safety']},
+  mirror:{t:'The Mirror Rule', a:'"Mad face" spotted', ev:'street', xp:'mirror', btn:'Caught one today',
+    b:['That guy with the "mad face"? He\'s probably just as anxious and as lost in his own head as you are.', 'People notice you far less than you think. They\'re busy worrying about how they look.'], why:['spotlight','faces']},
+  madface:{t:'Mad Face decoder', a:'Hostile Attribution Bias', ev:'some', xp:'mirror', btn:'Decoded one',
+    b:['What a "mad" face usually means: tired, bored, thinking about a test, hungry, resting face, or anxious too.', 'Anxious brains read neutral faces as negative. That\'s a known bias, not a fact about the other person.'], why:['faces','spotlight']},
+  ego:{t:'Ego Shield check', a:"The Ego's Hierarchy Trick", ev:'street', xp:'ego', btn:'Shield down',
+    b:['Just judged a guy as "weird" or a girl as "chopped"? That\'s the shield going up. It puts you above them so rejection can\'t touch you.', 'Ask: what am I protecting myself from right now?'], why:['safety'], chips:['rejection','looking dumb','being ignored','not being enough']}
+};
+D.explain = [
+  {id:'void', t:'The Void', s:'What you actually lost', b:['You didn\'t lose the love of your life. You lost the thing that covered up the loneliness.', 'Your brain attached to the first person who chose you. You were dating the feeling of being chosen, not the girl herself.', 'Missing her can feel like a craving because it is one: rejection lights up the same reward and craving systems as other cravings.'], why:['rejection','identity']},
+  {id:'bond', t:'The Trauma Bond', s:'Familiar Pain', b:['You forgave the cheating more than once because the brain prefers familiar pain over an unfamiliar void.', 'Hot-and-cold treatment builds unusually strong attachment. That\'s how it hooks people, not proof it was love.', 'Her cheating was a reflection of her brokenness, not your worth.'], why:['traumabond']},
+  {id:'vigil', t:'Hyper-Vigilance', s:'Why every room feels like a minefield', b:['She was controlling, so your brain learned to scan her face and predict her moods to avoid punishment.', 'It\'s still running that program on everyone, which is why you try to mind-read in every conversation.', 'The fix is reps in safe situations, so your brain sees the danger isn\'t there anymore.'], why:['exposure','faces']},
+  {id:'text', t:'The Texting Paradox', s:'Fawning', b:['Replying to her instantly was bomb defusal. A survival move.', 'Now you take days to reply to friends because real friendship takes social energy, and yours is drained.', 'Friends don\'t need bomb defusal. You get a grace period, no guilt.'], why:['fawning']}
+];
+D.reset = {
+  triage:{t:'Dopamine Triage', s:'Fortnite vs. TikTok', b:['Both run on unpredictable rewards, the slot-machine pattern that drives dopamine hardest.', 'On a rough day, Fortnite with a stop time is acceptable triage. A demanding visual game can even take the edge off a craving.', 'TikTok stays closed. The endless scroll is a search-for-novelty loop, and the feed can serve exactly what you\'re avoiding.'], why:['uncertain','tetris','wanting']},
+  ave:{t:'The Abstinence Violation Effect', s:'The Flat Tire', b:['One slip, and your brain says "streak\'s ruined, might as well." That thought is what turns a slip into a binge.', 'Patch the one tire and keep driving. Don\'t slash the other three.', 'Being kind to yourself after a slip makes you more likely to improve. Shame does the opposite.'], why:['ave','selfcomp','shame']},
+  long:{t:'The Long Game', s:'Replaces the 7-day timeline', b:['The first days can feel rough: tired, foggy, restless. Treat it like being sick. Rest, low expectations.', 'Real change takes weeks to months and comes unevenly. Watch the trend, not single days.', 'One missed day doesn\'t erase a habit you\'re building.'], why:['habit66','wanting']},
+  stim:{t:'The Super-Stimulus', s:'Why normal life feels flat', b:['Endless novelty on demand trains your brain\'s "wanting" system hard, so ordinary life can feel flat next to it.', 'Your brain adapted to what you fed it. It can adapt back.'], why:['wanting','brainhabit']}
+};
