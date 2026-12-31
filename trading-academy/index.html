@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trading Academy</title>
+<meta name="description" content="A self-paced course on markets, costs and risk, with a paper-trading simulator. Education only.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>try{var s=JSON.parse(localStorage.getItem('tradingAcademy.v1')||'{}').settings||{};var d=s.theme==='dark'||((!s.theme||s.theme==='system')&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}
+if(/^https?:$/.test(location.protocol)){var m=document.createElement('link');m.rel='manifest';m.href='manifest.webmanifest';document.head.appendChild(m);}</script>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/sim.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="topin">
+    <a class="brand" href="#/today" aria-label="Trading Academy: Today"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="1" y="1" width="30" height="30" rx="6"/><path d="M9 8v16M16 6v20M23 10v12"/><rect x="7" y="12" width="4" height="7"/><rect x="14" y="10" width="4" height="9"/><rect x="21" y="13" width="4" height="5"/></svg><span class="bname">Trading Academy</span></a>
+    <div class="search" id="search">
+      <label for="q" class="sr">Search the course, guide, library and glossary</label>
+      <span class="qicon" aria-hidden="true"></span>
+      <input id="q" type="search" placeholder="Search course, guide, research, library, glossary" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="qres">
+      <kbd class="qkey" aria-hidden="true">/</kbd>
+      <div id="qres" class="qres" role="listbox" aria-label="Search results" hidden></div>
+    </div>
+    <button class="btn icon" id="themeBtn" type="button" aria-label="Switch theme"></button>
+  </div>
+</header>
+<nav id="subnav" class="subnav" aria-label="Pages in this section" hidden></nav>
+<div class="shell">
+  <nav id="nav" class="mainnav" aria-label="Main"></nav>
+  <div class="content">
+    <main id="main" tabindex="-1"><noscript><p>This site needs JavaScript to run. It works offline from your own disk.</p></noscript></main>
+    <footer class="foot"><p>Education only. No buy or sell calls. Simulated and backtest results are not live results. <a href="#/about">About, data sources and licences</a> <span id="report" hidden></span></p></footer>
+  </div>
+</div>
+<nav id="tabbar" class="tabbar" aria-label="Sections"></nav>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="toast" hidden role="status"></div>
+<script src="content/config.js"></script>
+<script src="data/manifest.js"></script>
+<script src="js/app.js"></script>
+<script src="js/search.js"></script>
+</body>
+</html>

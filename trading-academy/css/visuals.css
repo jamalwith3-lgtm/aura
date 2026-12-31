@@ -1,0 +1,85 @@
+/* Visuals (owner S4v). Colours only from the css/app.css tokens, so both themes work. 1.5 px strokes, no gradients. */
+.vz { display: block; width: 100%; height: auto; max-width: 100%; font-family: var(--font); overflow: visible; }
+.vz text { fill: var(--text); font-size: 12px; }
+.vz .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.vz .vzax { fill: var(--muted); font-size: 12px; }
+.vz .vznote { fill: var(--muted); font-size: 12px; }
+.vz .vzh { font-weight: 600; }
+.vz .vzstrong { font-weight: 600; }
+.vz .vzlg { font-size: 12px; }
+.vz .vzval { font-size: 12px; }
+.vz .vzbl { fill: var(--accent-text); font-size: 12px; }
+.vz text.vzup { fill: var(--up); }
+.vz text.vzdn { fill: var(--down); }
+.vz text.vzacc { fill: var(--accent); }
+.vz text.vzmut { fill: var(--muted); }
+
+.vz .vzgrid { stroke: var(--line); stroke-width: 1; }
+.vz .vzaxl { stroke: var(--muted); stroke-width: 1; }
+.vz .vzzero { stroke: var(--muted); stroke-width: 1; }
+.vz .vzref { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.vz .vzdash { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+
+.vz .vzln, .vz .vzln2, .vz .vzln3, .vz .vzlnb, .vz .vzlnd, .vz .vzln0, .vz .vzspark, .vz .vzspk { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.vz .vzln { stroke: var(--accent); stroke-width: 1.5; }
+.vz .vzln2 { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.vz .vzln3 { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 1.5 3; }
+.vz .vzlnb { stroke: var(--muted); stroke-width: 1.5; }
+.vz .vzlnd { stroke: var(--down); stroke-width: 1.5; }
+.vz .vzln0 { stroke: none; }
+.vz .vzspark { stroke-width: 1.5; }
+.vz .vzspk { stroke-width: 1; stroke-linecap: butt; }
+.vz .vzsu { stroke: var(--up); }
+.vz .vzsd { stroke: var(--down); }
+
+.vz .vzarea { fill: color-mix(in srgb, var(--accent) 38%, var(--panel)); }
+.vz .vzarea2 { fill: color-mix(in srgb, var(--muted) 50%, var(--panel)); }
+.vz .vzarea3 { fill: color-mix(in srgb, var(--muted) 16%, var(--panel)); }
+.vz .vzarea4 { fill: color-mix(in srgb, var(--down) 28%, var(--panel)); }
+.vz .vzband { fill: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+.vz .vzsw { stroke: var(--line); stroke-width: 1; }
+
+.vz .vzbar { fill: var(--accent); }
+.vz .vzbar.vzneg { fill: var(--down); }
+.vz .vzbar.vzpos { fill: var(--up); }
+.vz .vzbar.vzmutb { fill: var(--muted); }
+.vz .vzbar.vzhit { fill: var(--accent); }
+.vz .vzrng { fill-opacity: 0.45; }
+.vz .vzzebra { fill: var(--hover); }
+
+.vz .vzbox { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+.vz .vzbox-k { stroke: var(--accent); }
+.vz .vzbox-m { fill: var(--hover); }
+.vz .vzarr { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.vz .vzah { fill: var(--muted); }
+
+.vz .vzdot { fill: var(--panel); stroke: var(--text); stroke-width: 1.5; }
+.vz .vzdot.vzacc { stroke: var(--accent); }
+.vz .vzdot.vzup { stroke: var(--up); }
+.vz .vzdot.vzdn { stroke: var(--down); }
+.vz .vzdot.vzstrong { stroke: var(--accent); fill: var(--accent); }
+
+/* hover readout */
+.vz .vzov { fill: transparent; cursor: crosshair; }
+.vz .vzhv { pointer-events: none; }
+.vz .vzhl { stroke: var(--text); stroke-width: 1; stroke-dasharray: 2 2; }
+.vz .vzhb { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+.vz .vzht { font-size: 12px; }
+
+/* controls above a visual */
+.vzc { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0 0 var(--s2); }
+.vzr { display: inline-flex; flex-direction: row; align-items: center; gap: var(--s2); font-size: 13px; color: var(--text); }
+.vzr input[type=range] { width: 140px; min-height: 0; padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
+.vzr output { min-width: 60px; font-size: 13px; }
+.vzl { color: var(--muted); font-size: 13px; }
+.vzseg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s1); }
+.vzseg .vzl { margin-right: var(--s1); }
+.vzseg button { font: inherit; font-size: 13px; min-height: 28px; padding: 2px var(--s2); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--text); cursor: pointer; }
+.vzseg button:hover { background: var(--hover); }
+.vzseg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.vzwait { margin: var(--s2) 0; }
+@media (max-width: 480px) { .vzr { width: 100%; } .vzr input[type=range] { flex: 1; width: auto; } }
+
+/* D1: month bands drawn as adjacent rects showed hairline seams; stacked areas get a panel-coloured edge so adjacent fills separate in both themes */
+.vz .vzband { shape-rendering: crispEdges; }
+.vz .vzsep { fill: none; stroke: var(--panel); stroke-width: 1.5; stroke-linejoin: round; }
