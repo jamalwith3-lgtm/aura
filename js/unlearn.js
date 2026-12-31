@@ -13,7 +13,7 @@ UI.route('unlearn', function(){
   return {keepScroll:!!f.keep, html:'<div class="stack"><div class="top" style="align-items:flex-start"><div><span class="label">Module 1 · The ex and getting attached</span><h1 style="margin-top:4px">Unlearn</h1></div><button class="icon-btn" data-a="menu" aria-label="Menu">' + UI.icon('menu') + '</button></div>' +
     '<a class="btn primary block lg" href="#/unlearn/missing">Missing her right now</a>' +
     '<div class="grid2"><a class="card tap stack-s" href="#/unlearn/burn" style="display:block;color:inherit;text-decoration:none">' + D.tile('flame', '#FB923C', 'lg') + '<h3>Release the Ex\'s Shame</h3><span class="small faint">Type it. Burn it.</span></a>' +
-    '<a class="card tap stack-s" href="#/unlearn/who" style="display:block;color:inherit;text-decoration:none">' + D.tile('spark', '#C4B5FD', 'lg') + '<h3>Who am I now?</h3><span class="small faint">' + S.d.identity.length + ' thing' + (S.d.identity.length === 1 ? '' : 's') + ' that are only yours</span></a></div>' +
+    '<a class="card tap stack-s" href="#/unlearn/who" style="display:block;color:inherit;text-decoration:none">' + D.tile('spark', '#C4B5FD', 'lg') + '<h3>Who am I now?</h3><span class="small faint">' + S.d.identity.length + (S.d.identity.length === 1 ? ' thing that\'s only yours' : ' things that are only yours') + '</span></a></div>' +
     attach + '<div class="label" style="margin-top:8px">What actually happened with her</div>' + acc(D.explain) +
     '<div class="card tight small">' + UI.esc(R.byId.lonely.b) + ' (' + UI.esc(R.byId.lonely.c) + ')</div></div>'};
 });
