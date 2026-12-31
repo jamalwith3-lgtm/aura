@@ -39,3 +39,9 @@ Your private plan page is `private/plan.html` (full series to the latest date). 
 - Screenshots of every page: `node academy/bt/shots_all.js` writes site/screenshots/final/<page>_<width>_<theme>.png (390 and 1440 px, light and dark) and two contact sheets.
 - Public copy: build_public.sh adds noindex to every HTML file, drops private/ and non-redistributable datasets. Publish: `bash academy/publish.sh` (rebuild, set issuesUrl, push to jamalwith3-lgtm/trading-academy main, enable Pages). Not run yet: the repo does not exist.
 - Library: `bt/build_library.py` reads academy/research/videos/*_ledger.csv first, then the run 1 ledgers; carries `readDepth` (from the read_depth column only; run 1 rows show "not recorded") and `start`/`end` from best_segment_start/end.
+
+## Live site
+
+https://jamalwith3-lgtm.github.io/aura/trading-academy/
+
+Published by `bash academy/publish.sh` into the `trading-academy/` folder of the `aura` repo (gh-pages branch). Only that folder and one README line in `aura` are touched.

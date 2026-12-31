@@ -14,10 +14,20 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE && k.indexOf('ta-') === 0; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
 });
+/* Self-heal: another app on this origin can delete this cache (the Aura app at the site root deletes caches it doesn't own
+   when it updates). On the next online page load, refill the whole offline copy in the background. */
+function refill() {
+  return caches.open(CACHE).then(function (c) {
+    return c.match('index.html').then(function (h) {
+      return h || Promise.all(FILES.map(function (u) { return c.add(u).catch(function () { /* optional file */ }); }));
+    });
+  });
+}
 /* Same-origin GET: answer from the cache at once, refresh the cache in the background (stale-while-revalidate). */
 self.addEventListener('fetch', function (e) {
   var r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== self.location.origin) return;
+  if (r.mode === 'navigate') e.waitUntil(refill().catch(function () { /* offline: try again next time */ }));
   e.respondWith(caches.open(CACHE).then(function (c) {
     return c.match(r, { ignoreSearch: true }).then(function (hit) {
       var net = fetch(r).then(function (res) { if (res && res.ok && res.type === 'basic') c.put(r, res.clone()); return res; })

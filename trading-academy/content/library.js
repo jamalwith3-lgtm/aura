@@ -2881,22 +2881,6 @@ window.LIBRARY = [
 "source": "academy/research/videos/V19_ledger.csv"
 },
 {
-"id": "V19-10",
-"title": "Investors Still Need to Mind the Gap in Their Funds' Returns",
-"speaker": "Jeffrey Ptak (Morningstar), Margaret Giles",
-"link": "https://www.youtube.com/watch?v=pX8b7wSKbyo",
-"youtubeId": "pX8b7wSKbyo",
-"topic": "Other",
-"tier": "B",
-"verdict": "Includes performance claims (not verified here)",
-"minutes": 17,
-"summary": "Morningstar's Jeff Ptak explains the Mind the Gap study: investors earn less than their funds' reported returns because of when they buy and sell, and the gap is wider for more volatile funds.",
-"readDepth": "partial",
-"start": null,
-"end": null,
-"source": "academy/research/videos/V19_ledger.csv"
-},
-{
 "id": "V19-11",
 "title": "Eric Balchunas, Bloomberg - Bogle is One of the Investing GOATs",
 "speaker": "Meb Faber (host); Eric Balchunas (Bloomberg)",
@@ -3471,6 +3455,22 @@ window.LIBRARY = [
 "start": "03:16",
 "end": "05:47",
 "source": "academy/research/videos/V32_ledger.csv"
+},
+{
+"id": "V33-01",
+"title": "LIVE Q&A with Topstep Founder Michael Patak! 4/20/2023",
+"speaker": "Michael Patak (Topstep founder and CEO), Dan Hodgman (Topstep, host); channel Topstep",
+"link": "https://www.youtube.com/watch?v=wVB_qCtzDUU",
+"youtubeId": "wVB_qCtzDUU",
+"topic": "Futures and day trading",
+"tier": "C",
+"verdict": "Includes performance claims (not verified here)",
+"minutes": null,
+"summary": "A live Q&A on Topstep's YouTube channel where the founder outlines 2023 product changes (funding path, multiple accounts, return-to-step-two). Only the first ~4.7 minutes of the podcast version could be read, so the main Q&A is unread.",
+"readDepth": "partial",
+"start": null,
+"end": null,
+"source": "academy/research/videos/V33_ledger.csv"
 },
 {
 "id": "V6-01",

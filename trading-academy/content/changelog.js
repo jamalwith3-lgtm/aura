@@ -3,6 +3,7 @@ window.CHANGELOG = [
  {
   "date": "2026-12-31",
   "items": [
+   "Offline copy repairs itself: if another app on this website clears the saved files, the next visit with a connection downloads them again.",
    "The site is online at https://jamalwith3-lgtm.github.io/aura/trading-academy/ (education only; not listed in search engines).",
    "Videos: 218 of the 219 videos added in the last four updates are now read in full; summaries and claims were corrected where the full read changed them.",
    "Course: day 21 now plays the video's own chapter on bonds; two more videos have exact end times; day 29 adds a short pandas backtesting clip (intermediate level).",
