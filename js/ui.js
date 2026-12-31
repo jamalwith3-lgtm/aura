@@ -74,6 +74,7 @@ UI.render = function(){
   app.innerHTML = (out.bg || '') + '<div class="screen' + (out.cls ? ' ' + out.cls : '') + '">' + out.html + '</div>' + nav + sos;
   if (!out.keepScroll) window.scrollTo(0, 0);
   if (out.mount) out.mount(app);
+  if (UI.fx) UI.fx(app);
 };
 UI.refresh = function(){ var y = window.scrollY; UI.render(); if (UI.keepY) window.scrollTo(0, y); UI.keepY = false; };
 UI.step = function(patch){ Object.assign(UI.flow, patch); UI.render(); };
@@ -90,9 +91,11 @@ UI.copyOld = function(text){ var t = document.createElement('textarea'); t.value
 UI.download = function(name, text, type){ var a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], {type:type || 'application/octet-stream'}));
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 1500); };
 UI.val = function(id){ var el = document.getElementById(id); return el ? el.value.trim() : ''; };
-UI.done = function(o){ /* Shared finish screen: sends him back to real life. */
-  return '<div class="full center stack-l"><div class="orb-wrap" style="width:150px"><div class="orb" style="--o1:' + (o.c1 || '#5EEAD4') + ';--o2:' + (o.c2 || '#6366F1') + ';--bright:1"></div></div>' +
-    '<h1>' + o.t + '</h1>' + (o.s ? '<p>' + o.s + '</p>' : '') + (o.xp ? '<div><span class="xp" style="font-size:15px">+' + o.xp + ' XP</span></div>' : '') +
+UI.burstOrb = function(c1, c2, size){ return '<div class="orb-wrap" style="width:' + (size || '132px') + '"><canvas class="burst" data-c="' + c1 + ',' + c2 + ',#FDE68A,#ffffff" aria-hidden="true"></canvas><div class="orb pop-in" style="--o1:' + c1 + ';--o2:' + c2 + ';--bright:1"></div></div>'; };
+UI.done = function(o){ /* Shared finish screen: celebrates, then sends him back to real life. */
+  var r = o.xp ? S.recent() : null, c1 = o.c1 || '#5EEAD4', c2 = o.c2 || '#6366F1';
+  return '<div class="full center stack-l">' + (o.xp ? UI.burstOrb(c1, c2) : '<div class="orb-wrap" style="width:132px"><div class="orb" style="--o1:' + c1 + ';--o2:' + c2 + ';--bright:1"></div></div>') +
+    '<h1>' + o.t + '</h1>' + (o.s ? '<p>' + o.s + '</p>' : '') + (r ? RW.block(r) : o.xp ? '<div><span class="xp" style="font-size:15px">+' + o.xp + ' XP</span></div>' : '') +
     (o.extra || '') + '<div class="stack-s"><a class="btn primary block lg" href="' + (o.to || '#/today') + '">' + (o.btn || 'Back to real life') + '</a></div></div>'; };
 /* Inputs marked data-f are copied into UI.flow before any re-render, so typing never gets lost. */
 UI.capture = function(){ document.querySelectorAll('[data-f]').forEach(function(i){ UI.flow[i.dataset.f] = i.type === 'checkbox' ? i.checked : i.value; }); };
@@ -118,7 +121,7 @@ UI.act('copy', function(el){ UI.copy(el.dataset.text); });
 UI.act('menu', function(){
   var items = [['#/review','moon','The Evening Review','9:00 PM'], ['#/low/on','battery','Low Battery Mode','Dead day? Shrink everything to 60 seconds'],
     ['#/night','moon','4 AM Mode','Late-night screen'], ['#/letter','pen','Cold-State Letter','A message from calm you'], ['#/reminders','bell','Reminders','8 AM and 9 PM, discreet'],
-    ['#/why','book','Why It Works','The research library'], ['#/wrapped','spark','Aura Wrapped','Your month in slides'],
+    ['#/badges','spark','Badges','What you\'ve earned'], ['#/why','book','Why It Works','The research library'], ['#/wrapped','spark','Aura Wrapped','Your month in slides'],
     ['#/heavy','life','If It Gets Heavy',''], ['#/settings','sliders','Settings','Name, PIN, backup']];
   UI.sheet('<div>' + items.map(function(i){ return '<a class="item" href="' + i[0] + '" style="color:inherit;text-decoration:none">' + UI.icon(i[1]) + '<div class="t"><b>' + i[2] + '</b>' + (i[3] ? '<span>' + i[3] + '</span>' : '') + '</div><span class="chev">' + UI.icon('right') + '</span></a>'; }).join('') + '</div>');
 });

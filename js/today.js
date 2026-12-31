@@ -1,18 +1,28 @@
 /* Today: small orb + battery, one "Next up", the daily list, the 4 phases (collapsed). */
 var Today = window.Today = {};
+/* Orb ring = today's 4 daily items. Orb glow = last 7 days. */
 Today.orb = function(){
-  var lv = S.level(S.d.xp), l7 = S.last7(), r = 47, C = 2 * Math.PI * r, seg = C / 7, gap = 4, segs = '';
-  l7.days.forEach(function(on, i){ segs += '<circle cx="50" cy="50" r="' + r + '" stroke="' + (on ? lv.o1 : 'rgba(255,255,255,.1)') + '" stroke-dasharray="' + (seg - gap) + ' ' + (C - seg + gap) + '" stroke-dashoffset="' + (-(i * seg) + C / 4) + '"' + (on ? ' style="filter:drop-shadow(0 0 3px ' + lv.o1 + ')"' : '') + '/>'; });
+  var lv = S.level(S.d.xp), items = RW.daily(), n = items.length, r = 46, C = 2 * Math.PI * r, seg = C / n, gap = 5, segs = '';
+  items.forEach(function(it, i){ var on = S.doneToday(it.done); segs += '<circle cx="50" cy="50" r="' + r + '" stroke="' + (on ? '#5EEAD4' : 'rgba(255,255,255,.12)') + '" stroke-dasharray="' + (seg - gap) + ' ' + (C - seg + gap) + '" stroke-dashoffset="' + (-(i * seg) + C / 4 - gap / 2) + '"' + (on ? ' style="filter:drop-shadow(0 0 4px #5EEAD4)"' : '') + '/>'; });
   return '<div class="orb-wrap sm"><svg class="orb-ring" viewBox="0 0 100 100" aria-hidden="true">' + segs + '</svg><div class="orb" style="--o1:' + lv.o1 + ';--o2:' + lv.o2 + ';--bright:' + S.bright().toFixed(2) + '"></div></div>';
+};
+/* Last 7 days as XP bars. */
+Today.week = function(){
+  var xp = {}, max = 30, out = ''; S.d.log.forEach(function(e){ var k = S.dayKey(e.t); xp[k] = (xp[k] || 0) + (e.xp || 0); });
+  for (var i = 6; i >= 0; i--) { var k = S.addDays(S.today(), -i); max = Math.max(max, xp[k] || 0); }
+  for (var j = 6; j >= 0; j--) { var d = S.addDays(S.today(), -j), v = xp[d] || 0, h = v ? Math.max(14, Math.round(v / max * 100)) : 8;
+    out += '<div class="' + (j === 0 ? 'today' : '') + '" title="' + v + ' XP"><i class="' + (v ? 'on' : '') + '" style="height:' + h + '%"></i><span>' + 'SMTWTFS'[S.fromKey(d).getDay()] + '</span></div>'; }
+  return '<div class="week" aria-label="XP over the last 7 days">' + out + '</div>';
 };
 Today.greet = function(){ var h = S.hour(); return (h < 5 ? 'Late night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening') + ', ' + UI.name(); };
 Today.quote = function(){ var d = new Date(), start = new Date(d.getFullYear(), 0, 0), doy = Math.floor((d - start) / 864e5); return D.quotes[doy % D.quotes.length]; };
 Today.batt = function(){ return '<div class="batt">' + [1, 2, 3, 4, 5].map(function(n){ return '<button data-a="energy" data-v="' + n + '" aria-label="Energy ' + n + ' of 5">' + n + '</button>'; }).join('') + '</div>'; };
 Today.hero = function(){
-  var lv = S.level(S.d.xp), l7 = S.last7(), asked = S.d.energy[S.today()];
+  var lv = S.level(S.d.xp), asked = S.d.energy[S.today()], done = RW.dayDone(), all = RW.daily().length, nextName = (D.levels[lv.i + 1] || {}).n;
   return '<div class="card"><div class="hero-row">' + Today.orb() +
-    '<div class="grow stack-s"><span class="label">Level ' + (lv.i + 1) + '</span><h2>' + lv.n + '</h2><div class="bar"><i style="width:' + Math.round(lv.prog * 100) + '%"></i></div>' +
-    '<div class="row between small faint"><span class="num" style="font-weight:700">' + S.d.xp + ' XP</span><span>Glow ' + l7.n + '/7 days</span></div></div></div>' +
+    '<div class="grow stack-s"><div class="row between"><span class="label">Level ' + (lv.i + 1) + '</span><span class="small" style="color:#5EEAD4;font-weight:700">' + done + '/' + all + ' today</span></div><h2>' + lv.n + '</h2>' +
+    '<div class="bar"><i style="width:' + Math.round(lv.prog * 100) + '%"></i></div><div class="small faint"><b class="num" style="color:var(--fg)">' + S.d.xp + ' XP</b> · ' + (nextName ? (lv.next - S.d.xp) + ' to Level ' + (lv.i + 2) : 'max level') + '</div></div></div>' +
+    '<div style="margin-top:12px">' + Today.week() + '</div>' +
     (asked ? '' : '<div class="stack-s" style="margin-top:12px"><div class="row between"><span class="label">Battery today</span><span class="small faint">1 dead · 5 full</span></div>' + Today.batt() + '</div>') + '</div>';
 };
 Today.offer = function(){
@@ -29,20 +39,29 @@ Today.next = function(){
   if (h < 21) return {t:'You\'re done for now.', s:'The Evening Review opens at 9 PM. Go live your life.'};
   return {t:'All done today.', s:'Phone outside your room. Sleep.'};
 };
+Today.nextLook = {review:['moon', '#818CF8'], cloud1:['calm', '#38BDF8'], mission:['social', '#60A5FA'], burn:['flame', '#FB923C']};
 Today.nextCard = function(){
-  var n = Today.next();
+  var n = Today.next(), lk = Today.nextLook[n.xp] || ['check', '#5EEAD4'];
   return '<div class="card glow"><div class="row between"><span class="label">Next up' + (n.d ? ' · ' + n.d : '') + '</span>' + (n.xp ? UI.xpTag(n.xp) : '') + '</div>' +
-    '<div class="next" style="margin-top:6px"><div class="t"><h3>' + UI.esc(n.t) + '</h3><p class="small clamp2" style="margin-top:2px">' + UI.esc(n.s) + '</p></div>' + (n.go ? '<a class="btn primary sm" href="' + n.go + '">Start</a>' : '') + '</div></div>';
+    '<div class="next" style="margin-top:8px">' + D.tile(lk[0], lk[1], 'lg' + (n.go ? '' : ' done')) + '<div class="t"><h3>' + UI.esc(n.t) + '</h3><p class="small clamp2" style="margin-top:2px">' + UI.esc(n.s) + '</p></div>' + (n.go ? '<a class="btn primary sm" href="' + n.go + '">Start</a>' : '') + '</div></div>';
 };
 Today.row = function(it){
-  var daily = it.f === 'd', done = daily && S.doneToday(it.done), wk = S.countSince(it.done, 7);
-  var mark = daily ? '<span class="box' + (done ? ' on' : '') + '">' + (done ? UI.icon('check') : '') + '</span>' : '<span class="box" style="border:0"><span class="dot' + (wk ? ' on' : '') + '"></span></span>';
-  return '<a class="item" href="' + it.go + '" style="color:inherit;text-decoration:none">' + mark + '<div class="t"><b>' + it.t + '</b><span>' + it.a + (wk && !daily ? ' · ' + wk + '× this week' : '') + '</span></div><span class="chev">' + UI.icon('right') + '</span></a>';
+  var daily = it.f === 'd', done = daily && S.doneToday(it.done), wk = S.countSince(it.done, 7), lk = D.look[it.id] || ['spark', '#93C5FD', 5];
+  var right = done ? '<span class="small" style="color:#5EEAD4;font-weight:700">Done</span>' : '<span class="xp">+' + lk[2] + '</span>';
+  return '<a class="item' + (done ? ' is-done' : '') + '" href="' + it.go + '" style="color:inherit;text-decoration:none">' + D.tile(done ? 'check' : lk[0], lk[1], done ? 'done' : '') +
+    '<div class="t"><b>' + it.t + '</b><span>' + it.a + (wk && !daily ? ' · ' + wk + '× this week' : '') + '</span></div>' + right + '</a>';
 };
 Today.daily = function(){
-  var items = []; D.phases.forEach(function(p){ p.items.forEach(function(it){ if (it.f === 'd') items.push(it); }); });
-  var n = items.filter(function(it){ return S.doneToday(it.done); }).length;
-  return '<div class="card list-card"><div class="row between" style="padding-top:8px"><span class="label">Daily</span><span class="small faint">' + n + ' of ' + items.length + ' done</span></div>' + items.map(Today.row).join('') + '</div>';
+  var items = RW.daily(), n = RW.dayDone(), full = n === items.length;
+  return '<div class="card list-card"' + (full ? ' style="border-color:rgba(94,234,212,.45)"' : '') + '><div class="row between" style="padding-top:8px"><span class="label">Daily · ' + n + ' of ' + items.length + '</span>' +
+    (full ? '<span class="rw-chip" style="color:#5EEAD4;background:rgba(94,234,212,.12);border-color:rgba(94,234,212,.35)">Full day +' + D.xp.day + ' ✓</span>' : '<span class="rw-chip">All 4 = +' + D.xp.day + ' XP</span>') + '</div>' +
+    items.map(Today.row).join('') + '</div>';
+};
+Today.badge = function(){
+  var nx = RW.next(), got = Object.keys(S.d.badges || {}).length; if (!nx) return '';
+  var v = Math.min(nx.b.g, nx.b.v());
+  return '<a class="card tight row" href="#/badges" style="color:inherit;text-decoration:none"><span class="bdg" style="--bc:' + nx.b.c + ';padding:0;border:0;background:none"><span class="medal" style="width:38px;height:38px">' + UI.icon(nx.b.ic) + '</span></span>' +
+    '<div class="grow stack-s"><div class="row between"><b style="font-size:14px">Next badge: ' + UI.esc(nx.b.n) + '</b><span class="small faint">' + v + '/' + nx.b.g + '</span></div><div class="bar" style="height:5px"><i style="width:' + Math.round(nx.p * 100) + '%"></i></div><span class="small faint">' + UI.esc(nx.b.d) + ' · ' + got + ' of ' + RW.B.length + ' earned</span></div></a>';
 };
 Today.phases = function(){
   var open = UI.flow.ph;
@@ -54,7 +73,7 @@ Today.phases = function(){
 };
 Today.pills = function(){
   var p = '<button class="pill" data-a="lowOn">' + UI.icon('battery') + 'Low battery</button><a class="pill" href="#/letter">' + UI.icon('pen') + 'Letter</a>';
-  if (!S.d.push) p += '<a class="pill" href="#/reminders">' + UI.icon('bell') + 'Reminders</a>';
+  var ps = window.P ? P.status() : 'off'; if (ps !== 'on') p = '<a class="pill' + (ps === 'stale' ? ' warn' : '') + '" href="#/reminders">' + UI.icon('bell') + {off:'Reminders', half:'Reminders: 1 step left', stale:'Fix reminders'}[ps] + '</a>' + p;
   return '<div class="pills">' + p + '<a class="pill" href="#/why">' + UI.icon('book') + 'Why it works</a></div>';
 };
 Today.install = function(){
@@ -80,7 +99,7 @@ Today.view = function(){
   var q = Today.quote(), date = new Date().toLocaleDateString('en', {weekday:'long', month:'short', day:'numeric'}), late = S.hour() >= 21, nx = Today.nextCard();
   return '<div class="top" style="align-items:flex-start"><div><span class="label">' + date + '</span><h1 style="margin-top:2px">' + Today.greet() + '</h1></div><button class="icon-btn" data-a="menu" aria-label="Menu">' + UI.icon('menu') + '</button></div>' +
     '<div class="stack">' + Today.install() + (late ? nx : '') + Today.hero() + Today.offer() + (late ? '' : nx) + Today.radar() + Today.wrappedCard() +
-    Today.daily() + Today.pills() + Today.phases() +
+    Today.daily() + Today.badge() + Today.pills() + Today.phases() +
     '<p class="small faint center" style="padding:2px 10px">"' + UI.esc(q[0]) + '" · ' + UI.esc(q[1]) + '</p></div>';
 };
 UI.route('today', function(){ return S.isLow() ? Modes.low() : Today.view(); });

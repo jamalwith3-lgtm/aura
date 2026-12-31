@@ -7,8 +7,8 @@ UI.route('unlearn', function(){
       (open ? '<div class="stack-s" style="margin-top:10px">' + x.b.map(function(p){ return '<p>' + UI.esc(p) + '</p>'; }).join('') + '<div>' + UI.why(x.why) + '</div></div>' : '') + '</div>'; }).join('');
   return {keepScroll:!!f.keep, html:'<div class="stack"><div class="top" style="align-items:flex-start"><div><span class="label">Module 1</span><h1 style="margin-top:4px">Unlearn her</h1></div><button class="icon-btn" data-a="menu" aria-label="Menu">' + UI.icon('menu') + '</button></div>' +
     '<a class="btn primary block lg" href="#/unlearn/missing">Missing her right now</a>' +
-    '<div class="grid2"><a class="card tap stack-s" href="#/unlearn/burn" style="display:block;color:inherit;text-decoration:none">' + UI.icon('flame') + '<h3>Release the Ex\'s Shame</h3><span class="small faint">Type it. Burn it.</span></a>' +
-    '<a class="card tap stack-s" href="#/unlearn/who" style="display:block;color:inherit;text-decoration:none">' + UI.icon('spark') + '<h3>Who am I now?</h3><span class="small faint">' + S.d.identity.length + ' thing' + (S.d.identity.length === 1 ? '' : 's') + ' that are only yours</span></a></div>' +
+    '<div class="grid2"><a class="card tap stack-s" href="#/unlearn/burn" style="display:block;color:inherit;text-decoration:none">' + D.tile('flame', '#FB923C', 'lg') + '<h3>Release the Ex\'s Shame</h3><span class="small faint">Type it. Burn it.</span></a>' +
+    '<a class="card tap stack-s" href="#/unlearn/who" style="display:block;color:inherit;text-decoration:none">' + D.tile('spark', '#C4B5FD', 'lg') + '<h3>Who am I now?</h3><span class="small faint">' + S.d.identity.length + ' thing' + (S.d.identity.length === 1 ? '' : 's') + ' that are only yours</span></a></div>' +
     '<div class="label" style="margin-top:8px">What actually happened</div>' + ex +
     '<div class="card tight small">' + UI.esc(R.byId.lonely.b) + ' (' + UI.esc(R.byId.lonely.c) + ')</div></div>'};
 });
@@ -32,8 +32,8 @@ UI.act('missNext', function(){ UI.capture(); var f = UI.flow, list = [f.h0, f.h1
 UI.act('missDone', function(){ S.earn('missing', UI.flow.d); UI.chime(true); UI.step({s:'fin'}); });
 UI.route('unlearn/burn', function(){
   var f = UI.flow, line = 'Her cheating was about her brokenness. I refuse to carry her shame.';
-  if (f.burnt) return {html:'<div class="stack-l">' + UI.top('Release the Ex\'s Shame', '#/unlearn') + '<div class="full center stack-l" style="min-height:60vh"><span class="label">Say it out loud</span><p class="say">"' + line + '"</p>' +
-    (f.xp ? '<div><span class="xp" style="font-size:15px">+' + f.xp + ' XP</span></div>' : '') + '<a class="btn primary block lg" href="#/today">Back to real life</a></div></div>'};
+  if (f.burnt) return {html:'<div class="stack-l">' + UI.top('Release the Ex\'s Shame', '#/unlearn') + '<div class="full center stack-l" style="min-height:60vh">' + (f.xp ? UI.burstOrb('#FDBA74', '#F97316', '110px') : '') + '<span class="label">Say it out loud</span><p class="say">"' + line + '"</p>' +
+    (f.xp ? RW.block(S.recent()) : '') + '<a class="btn primary block lg" href="#/today">Back to real life</a></div></div>'};
   return {html:'<div class="stack-l">' + UI.top('Release the Ex\'s Shame', '#/unlearn', UI.why(['writing', 'shame'], 'Why')) +
     '<div class="stack-s"><span class="label">Daily · The Burn</span><h1>What are you still carrying?</h1><p>Type it out. Then hold the button and watch it go. Nothing is saved unless you choose.</p></div>' +
     '<div id="burnArea"><textarea id="burnText" placeholder="Whatever she made you believe about yourself...">' + UI.esc(f.txt || '') + '</textarea></div>' +
@@ -75,5 +75,5 @@ UI.route('unlearn/who', function(){
       return '<div class="card"><span class="label">' + k[1] + '</span>' + items.map(function(x){ return '<div class="item" style="cursor:default"><div class="t"><b>' + UI.esc(x.text) + '</b></div><button class="icon-btn" data-a="idDel" data-t="' + x.t + '" aria-label="Remove">' + UI.icon('x') + '</button></div>'; }).join('') + '</div>'; }).join('') + '</div>';
 });
 UI.act('idAdd', function(){ var t = UI.val('idText'); if (!t) return; S.d.identity.push({t:Date.now(), kind:UI.flow.kind || 'interest', text:t.slice(0, 120)});
-  if (!S.doneToday(['identity'])) S.earn('identity'); else S.save(); UI.keepY = true; UI.refresh(); });
+  var got = S.doneToday(['identity']) ? 0 : S.earn('identity'); if (!got) { S.save(); RW.check(); } UI.keepY = true; UI.refresh(); if (got) { UI.toast('+' + got + ' XP'); RW.toastNew(S.recent()); } });
 UI.act('idDel', function(el){ S.d.identity = S.d.identity.filter(function(x){ return String(x.t) !== el.dataset.t; }); S.save(); UI.keepY = true; UI.refresh(); });

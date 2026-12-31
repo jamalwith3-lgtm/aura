@@ -22,7 +22,7 @@ UI.route('minimum', function(){
     '<span class="timer" id="mt" style="font-size:34px">1:00</span><div class="breath" id="br" style="margin:16px auto"><div class="ring"></div><div class="core"></div><b id="bt">Breathe in</b></div><p class="label" id="bn">Breath 1 of 5</p></div>',
     mount:function(){ var n = 0; Calm.breathe([['Breathe in', 5, 1], ['Breathe out', 7, 0.55, 25]], document.querySelector('#br .ring'), document.getElementById('bt'));
       UI.every(function(){ n++; var el = document.getElementById('bn'); if (el && n < 5) el.textContent = 'Breath ' + (n + 1) + ' of 5'; }, 12000);
-      Calm.countdown('mt', 60, function(){ var xp = S.doneToday(['min1']) ? 0 : S.earn('min1'); if (!xp) S.d.log.push({t:Date.now(), k:'min1', xp:0}), S.save(); UI.chime(true); UI.step({fin:true, xp:xp}); }); }};
+      Calm.countdown('mt', 60, function(){ var xp = S.doneToday(['min1']) ? 0 : S.earn('min1', S.isLow() ? 'low' : undefined); if (!xp) S.d.log.push({t:Date.now(), k:'min1', xp:0}), S.save(); UI.chime(true); UI.step({fin:true, xp:xp}); }); }};
 });
 UI.act('minGo', function(){ UI.ctx(); UI.step({run:true}); });
 UI.route('night', function(){
@@ -38,8 +38,8 @@ UI.act('nightOk', function(){ UI.needNight = false; UI.go('#/today'); });
 Modes.Q = [['w', 'What did I do wrong?'], ['r', 'What did I do right?'], ['u', 'What did I leave undone?']];
 UI.route('review', function(){
   var f = UI.flow, today = S.today(), prev = S.d.reviews[today] || {};
-  if (f.fin) return {theme:'unlearn', sos:false, html:'<div class="full center stack-l"><span class="label">The Seneca Rule</span><p class="say" style="font-size:28px">"I pardon you this time, but we keep moving forward."</p><p>Mistakes forgiven. Immediately, like the rule says. Now sleep.</p>' +
-    (f.xp ? '<div><span class="xp" style="font-size:15px">+' + f.xp + ' XP</span></div>' : '') + '<a class="btn primary block lg" href="#/today">Done for today</a></div>'};
+  if (f.fin) return {theme:'unlearn', sos:false, html:'<div class="full center stack-l">' + (f.xp ? UI.burstOrb('#A5B4FC', '#6366F1', '110px') : '') + '<span class="label">The Seneca Rule</span><p class="say" style="font-size:22px">"I pardon you this time, but we keep moving forward."</p><p>Mistakes forgiven. Immediately, like the rule says. Now sleep.</p>' +
+    (f.xp ? RW.block(S.recent()) : '') + '<a class="btn primary block lg" href="#/today">Done for today</a></div>'};
   var past = Object.keys(S.d.reviews).filter(function(k){ return k !== today; }).sort().reverse().slice(0, 7);
   return '<div class="stack-l">' + UI.top('The Evening Review', '#/today', UI.why(['selfcomp', 'writing'], 'Why')) +
     '<div class="stack-s"><span class="label">9:00 PM · Three questions</span><h1>Review the day. Then let it go.</h1><p class="small">These three questions come from the Pythagorean Golden Verses, which Epictetus quotes in Discourses 3.10. Seneca did the same review every night (On Anger 3.36).</p></div>' +

@@ -10,7 +10,7 @@ S.hour = function(){ return new Date().getHours(); };
 S.isNight = function(){ var h = S.hour(); return h >= 23 || h < 5; };
 S.blank = function(){ return {v:1, created:Date.now(), start:S.dayKey(), name:'', pin:null, onboarded:false,
   settings:{sound:false, reduced:false}, xp:0, log:[], urges:[], slips:[], missions:[], reviews:{}, energy:{},
-  low:null, stop:null, plans:[], hurts:[], identity:[], letter:'', journal:[], phoneOut:null, seen:{}, push:null}; };
+  low:null, stop:null, plans:[], hurts:[], identity:[], letter:'', journal:[], phoneOut:null, seen:{}, push:null, badges:{}}; };
 S.load = function(){
   try { var raw = localStorage.getItem(S.KEY); S.d = raw ? S.merge(JSON.parse(raw)) : S.blank(); }
   catch (e) { S.d = S.blank(); }
@@ -28,26 +28,29 @@ S.level = function(xp){
   if (!nxt) { tier = Math.floor((xp - cur.xp) / 1500); var base = cur.xp + tier * 1500; return {i:i, n:cur.n + (tier ? ' ' + 'I II III IV V VI VII VIII IX X'.split(' ')[Math.min(tier, 9)] : ''), o1:cur.o1, o2:cur.o2, next:base + 1500, prog:(xp - base) / 1500}; }
   return {i:i, n:cur.n, o1:cur.o1, o2:cur.o2, next:nxt.xp, prog:(xp - cur.xp) / (nxt.xp - cur.xp)};
 };
+/* Every reward is fixed and shown up front. S.last feeds the finish screen: XP, full-day bonus, new badges, level-up. */
 S.earn = function(k, note){
-  var xp = D.xp[k] || 0, before = S.level(S.d.xp).n;
-  S.d.log.push({t:Date.now(), k:k, xp:xp, n:note || undefined}); S.d.xp += xp; S.save();
-  var after = S.level(S.d.xp).n;
-  if (after !== before) setTimeout(function(){ UI.toast('Level up: ' + after); UI.chime(true); }, 900);
+  var xp = D.xp[k] || 0, before = S.d.xp, lv0 = S.level(before).n;
+  S.d.log.push({t:Date.now(), k:k, xp:xp, n:note || undefined}); S.d.xp += xp;
+  var ex = window.RW ? RW.after(k) : {bonus:0, badges:[]}; S.save();
+  var lv1 = S.level(S.d.xp).n;
+  S.last = {t:Date.now(), k:k, xp:xp, before:before, bonus:ex.bonus, badges:ex.badges, up:lv1 !== lv0 ? lv1 : null};
   return xp;
 };
+S.recent = function(){ return S.last && Date.now() - S.last.t < 20000 ? S.last : null; };
 S.doneOn = function(day, keys){ return S.d.log.some(function(e){ return keys.indexOf(e.k) > -1 && S.dayKey(e.t) === day; }); };
 S.doneToday = function(keys){ return S.doneOn(S.today(), keys); };
 S.countSince = function(keys, days){ var from = S.fromKey(S.addDays(S.today(), -(days - 1))).getTime();
   return S.d.log.filter(function(e){ return keys.indexOf(e.k) > -1 && e.t >= from; }).length; };
 S.isLow = function(){ return S.d.low === S.today(); };
-S.practiceMap = function(){ var m = {}; S.d.log.forEach(function(e){ if (e.k !== 'plan') { var k = S.dayKey(e.t); m[k] = (m[k] || 0) + 1; } }); return m; };
+S.practiceMap = function(){ var m = {}; S.d.log.forEach(function(e){ if (e.k !== 'plan' && e.k !== 'day') { var k = S.dayKey(e.t); m[k] = (m[k] || 0) + 1; } }); return m; };
 S.slipMap = function(){ var m = {}; S.d.slips.forEach(function(s){ var k = s.day || S.dayKey(s.t); m[k] = (m[k] || 0) + 1; }); return m; };
 S.last7 = function(){ var m = S.practiceMap(), n = 0, out = []; for (var i = 6; i >= 0; i--) { var k = S.addDays(S.today(), -i); out.push(!!m[k]); if (m[k]) n++; } return {n:n, days:out}; };
 /* Orb brightness follows the last 7 days. A flat tire dims it a little until the next practice. Never below 0.35. */
 S.bright = function(){
   var b = 0.55 + 0.45 * (S.last7().n / 7), lastSlip = 0, lastPrac = 0;
   S.d.slips.forEach(function(s){ lastSlip = Math.max(lastSlip, s.t); });
-  S.d.log.forEach(function(e){ if (e.k !== 'plan') lastPrac = Math.max(lastPrac, e.t); });
+  S.d.log.forEach(function(e){ if (e.k !== 'plan' && e.k !== 'day') lastPrac = Math.max(lastPrac, e.t); });
   if (lastSlip && lastSlip > lastPrac) b -= 0.1;
   return Math.max(0.45, Math.min(1, b));
 };
@@ -98,6 +101,6 @@ S.monthStats = function(ym){
   var mis = S.d.missions.filter(function(m){ return S.inMonth(m.t, ym); });
   var last = S.today().slice(0, 7) === ym ? S.today() : S.dayKey(new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0));
   return {urges:S.d.urges.filter(function(u){ return S.inMonth(u.t, ym); }).length, reps:mis.length, awk:mis.filter(function(m){ return m.awk; }).length,
-    ms:S.missionStats(mis), run:S.longestRun(ym + '-01', last), tool:S.top(logs.map(function(e){ return D.toolNames[e.k]; })),
+    ms:S.missionStats(mis), run:S.longestRun(ym + '-01', last), tool:S.top(logs.filter(function(e){ return e.k !== 'day'; }).map(function(e){ return D.toolNames[e.k]; })),
     days:Object.keys(days).length, xp:xp, free:S.monthFree(ym), any:logs.length > 0};
 };

@@ -9,11 +9,11 @@ D.levels = [
 ];
 /* Fixed rewards, always shown before you start. */
 D.xp = {min1:10, cloud1:10, cloud5:20, cloud10:30, sigh:20, ground:10, urge:25, mission:20, missionAwk:40,
-  missing:20, burn:10, review:15, slower:5, amor:10, three:5, mirror:5, ego:5, ford:5, walk:5, plan:10, game:5, letter:10, identity:5};
+  missing:20, burn:10, review:15, slower:5, amor:10, three:5, mirror:5, ego:5, ford:5, walk:5, plan:10, game:5, letter:10, identity:5, day:25};
 D.toolNames = {min1:'1-Minute Minimum', cloud1:'Cloud Watching', cloud5:'Cloud Watching', cloud10:'Cloud Watching', sigh:'Cyclic Sighing',
   ground:'5-4-3-2-1 Grounding', urge:'Urge surfed', mission:'Social mission', missionAwk:'Social mission', missing:'Missing her, handled',
   burn:'Released the shame', review:'Evening Review', slower:'Speak 10% Slower', amor:'Amor Fati', three:'3-Second Rule', mirror:'Mirror Rule',
-  ego:'Ego Shield check', ford:'F.O.R.D.', walk:'The Walk-Away', plan:'If-then plan', game:'Block game', letter:'Cold-State Letter', identity:'Who am I now?'};
+  ego:'Ego Shield check', ford:'F.O.R.D.', walk:'The Walk-Away', plan:'If-then plan', game:'Block game', letter:'Cold-State Letter', identity:'Who am I now?', day:'Full day bonus'};
 /* His Deep Aura Master Blueprint. f: d = Daily, w = When it happens. done: XP tool ids that tick it. */
 D.phases = [
   {n:'Phase 1: The Monk Practice', s:'Internal Anchor', items:[
@@ -120,3 +120,8 @@ D.reset = {
   long:{t:'The Long Game', s:'Replaces the 7-day timeline', b:['The first days can feel rough: tired, foggy, restless. Treat it like being sick. Rest, low expectations.', 'Real change takes weeks to months and comes unevenly. Watch the trend, not single days.', 'One missed day doesn\'t erase a habit you\'re building.'], why:['habit66','wanting']},
   stim:{t:'The Super-Stimulus', s:'Why normal life feels flat', b:['Endless novelty on demand trains your brain\'s "wanting" system hard, so ordinary life can feel flat next to it.', 'Your brain adapted to what you fed it. It can adapt back.'], why:['wanting','brainhabit']}
 };
+/* Look of each checklist item: icon, color, and the XP it pays (shown up front). */
+D.look = {cloud:['calm', '#38BDF8', '10–30'], ground:['spark', '#2DD4BF', 10], slower:['social', '#60A5FA', 5], amor:['flame', '#F472B6', 10], three:['spark', '#93C5FD', 5],
+  ford:['social', '#818CF8', 5], walk:['right', '#93C5FD', 5], mirror:['social', '#A5B4FC', 5], label:['wave', '#A78BFA', 25], repair:['wave', '#8B5CF6', 25],
+  shame:['flame', '#FB923C', 10], min1:['battery', '#FBBF24', 10], seneca:['reset', '#C4B5FD', 10], review:['moon', '#818CF8', 15]};
+D.tile = function(ic, c, cls){ return '<span class="tile' + (cls ? ' ' + cls : '') + '" style="--tc:' + c + '">' + UI.icon(ic) + '</span>'; };

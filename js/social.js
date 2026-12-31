@@ -24,7 +24,7 @@ UI.route('social', function(){
   var q = function(id, ic){ var c = D.cards[id]; return '<a class="card tap tight stack-s" href="#/social/card/' + id + '" style="display:block;color:inherit;text-decoration:none"><b style="font-size:14.5px;line-height:1.3;display:block">' + c.t + '</b><span class="small faint">' + c.a + '</span></a>'; };
   return '<div class="stack"><div class="top" style="align-items:flex-start"><div><span class="label">Phase 2 · External Aura</span><h1 style="margin-top:4px">School & Social Mastery</h1></div><button class="icon-btn" data-a="menu" aria-label="Menu">' + UI.icon('menu') + '</button></div>' +
     Soc.chart() +
-    '<div class="grid2"><a class="card tap stack-s" href="#/social/ford" style="display:block;color:inherit;text-decoration:none"><span class="label">Mind blank?</span><h3>The F.O.R.D. Cheat Code</h3></a><a class="card tap stack-s" href="#/social/walk" style="display:block;color:inherit;text-decoration:none"><span class="label">Dry answers?</span><h3>The Walk-Away</h3></a></div>' +
+    '<div class="grid2"><a class="card tap stack-s" href="#/social/ford" style="display:block;color:inherit;text-decoration:none">' + D.tile('social', '#818CF8') + '<span class="label">Mind blank?</span><h3>The F.O.R.D. Cheat Code</h3></a><a class="card tap stack-s" href="#/social/walk" style="display:block;color:inherit;text-decoration:none">' + D.tile('right', '#93C5FD') + '<span class="label">Dry answers?</span><h3>The Walk-Away</h3></a></div>' +
     '<div class="card"><div class="row between"><span class="label">Missions · The ladder</span>' + UI.why(['exposure', 'shameattack', 'strangers'], 'Why') + '</div><p class="small" style="margin-top:4px">Predict, go, log. Awkward reps earn double.</p>' + ladder + '</div>' +
     '<div class="label">Quick cards</div><div class="grid2">' + ['slower', 'amor', 'three', 'mirror', 'madface', 'ego'].map(function(id){ return q(id); }).join('') + '</div>' +
     '<a class="card tap row" href="#/social/replies" style="color:inherit;text-decoration:none">' + UI.icon('copy') + '<div class="grow"><b>No-guilt replies</b><div class="small faint">Late to reply? Copy one and send it.</div></div>' + UI.icon('right') + '</a></div>';
@@ -84,7 +84,7 @@ UI.route('social/ford', function(){
 });
 Soc.ford = function(d){ var n = D.ford.length; UI.flow.k = ((UI.flow.k || 0) + d + n) % n; UI.vibe(10); UI.render(); };
 UI.act('fordGo', function(el){ Soc.ford(+el.dataset.d); });
-UI.act('logCard', function(el){ var k = el.dataset.k; if (S.doneToday([k])) return; var xp = S.earn(k); UI.chime(); UI.toast('+' + xp + ' XP'); el.disabled = true; el.textContent = 'Logged today'; });
+UI.act('logCard', function(el){ var k = el.dataset.k; if (S.doneToday([k])) return; var xp = S.earn(k); UI.chime(); UI.pop(el, xp); RW.toastNew(S.recent()); el.disabled = true; el.textContent = 'Done today'; });
 Soc.W = {start:['Ask one question.', 'Anything real. F.O.R.D. if your mind is blank.', [['Real answer', 'open'], ['One-word answer', 'dry']]],
   dry:['Make one observation.', 'About the place, the moment, or what\'s in front of them. Pretzel Mode.', [['They open up', 'open'], ['Still nothing', 'out']]],
   open:['Nice. Follow up.', 'Ask a follow-up and let them do 80% of the talking.', [['Done', 'end']]],

@@ -1,11 +1,11 @@
 /* Calm: Phase 1, The Monk Practice. */
 var Calm = window.Calm = {};
 UI.route('calm', function(){
-  var c = function(go, title, sub, xp, why){ return '<a class="card tight tap stack-s" href="' + go + '" style="display:block;color:inherit;text-decoration:none"><div class="row between"><h3>' + title + '</h3>' + xp + '</div><p class="small">' + sub + '</p></a>'; };
+  var c = function(go, title, sub, xp, ic, col){ return '<a class="card tight tap row" href="' + go + '" style="color:inherit;text-decoration:none;gap:12px">' + D.tile(ic, col, 'lg') + '<div class="grow"><div class="row between"><h3>' + title + '</h3>' + xp + '</div><p class="small" style="margin-top:2px">' + sub + '</p></div></a>'; };
   return '<div class="stack"><div class="top" style="align-items:flex-start"><div><span class="label">Phase 1 · Internal Anchor</span><h1 style="margin-top:4px">The Monk Practice</h1></div><button class="icon-btn" data-a="menu" aria-label="Menu">' + UI.icon('menu') + '</button></div>' +
-    c('#/calm/cloud', '10-Minute Cloud Watching', 'Floor, back straight. Rest in the Empty Space. 1, 5 or 10 min.', '<span class="xp">+10 to +30 XP</span>') +
-    c('#/calm/ground', 'The 5-4-3-2-1 Grounding', 'Panic in public? Five senses on a dim screen. 1 min.', UI.xpTag('ground')) +
-    c('#/calm/sigh', 'Cyclic Sighing', 'Two inhales, one long exhale. Best-tested breathing trick. 5 min.', UI.xpTag('sigh')) +
+    c('#/calm/cloud', '10-Minute Cloud Watching', 'Floor, back straight. Rest in the Empty Space. 1, 5 or 10 min.', '<span class="xp">+10–30</span>', 'calm', '#38BDF8') +
+    c('#/calm/ground', 'The 5-4-3-2-1 Grounding', 'Panic in public? Five senses on a dim screen. 1 min.', UI.xpTag('ground'), 'spark', '#2DD4BF') +
+    c('#/calm/sigh', 'Cyclic Sighing', 'Two inhales, one long exhale. Best-tested breathing trick. 5 min.', UI.xpTag('sigh'), 'wave', '#5EEAD4') +
     '<div class="row wrap" style="gap:8px">' + UI.why(['cloudsci', 'sigh', 'ground54321']) + '</div></div>';
 });
 /* Breath engine: phases = [[label, seconds, scale]]. Calls onPhase for haptics and text. */

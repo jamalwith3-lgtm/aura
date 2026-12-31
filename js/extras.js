@@ -22,7 +22,7 @@ UI.route('letter', function(){
     '<button class="btn primary block lg" data-a="letterSave">Save letter' + (had || S.d.log.some(function(e){ return e.k === 'letter'; }) ? '' : ' ' + UI.xpTag('letter')) + '</button></div>';
 });
 UI.act('letterSave', function(){ S.d.letter = UI.val('letterT').slice(0, 1200); var first = !S.d.log.some(function(e){ return e.k === 'letter'; });
-  if (S.d.letter && first) S.earn('letter'); else S.save(); UI.toast(S.d.letter ? 'Saved. It\'ll be there when you need it.' : 'Letter cleared'); UI.go('#/today'); });
+  if (S.d.letter && first) { S.earn('letter'); RW.toastNew(S.recent()); } else S.save(); UI.toast(S.d.letter ? 'Saved. It\'ll be there when you need it.' : 'Letter cleared'); UI.go('#/today'); });
 X.wrap = function(ym){
   var f = UI.flow; if (f.safe == null) f.safe = true; var st = S.monthStats(ym), i = f.i || 0;
   var mname = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).toLocaleString('en', {month:'long'});
@@ -96,7 +96,10 @@ UI.route('onboard', function(){
   var wrap = function(inner){ return {nav:false, sos:s > 0, theme:'today', html:'<div class="full stack-l">' + inner + dots + '</div>'}; };
   if (s === 0) return wrap('<div class="orb-wrap" style="width:180px"><div class="orb" style="--o1:#5EEAD4;--o2:#6366F1;--bright:.95"></div></div><div class="stack-s center"><h1>Aura</h1><p>What should I call you?</p></div>' +
     '<input type="text" id="obName" maxlength="24" placeholder="First name" autocomplete="off" value="' + UI.esc(S.d.name) + '"><p class="small faint center">Used for self-talk. Coaching yourself by name lowers anxiety.</p><button class="btn primary block lg" data-a="obName">Next</button>' + skip);
-  if (s === 1) return wrap('<div class="stack center"><span class="label">How it works</span><h1>Small reps. No streaks to lose.</h1><p>Every practice adds XP and XP never goes down. A slip is a flat tire: patch it and keep driving. Everything stays on this phone.</p><p class="small faint">The wave button in the corner is SOS. One tap, any screen.</p></div><button class="btn primary block lg" data-a="obNext">Got it</button>');
+  if (s === 1) return wrap('<div class="stack"><div class="center"><span class="label">How it works</span><h1 style="margin-top:4px">Small reps. Nothing to lose.</h1></div>' +
+    [['wave', '#A78BFA', 'SOS is the wave button', 'One tap from any screen when an urge hits.'], ['spark', '#FDE68A', 'Every rep earns XP', 'XP and badges never go down.'],
+     ['reset', '#C4B5FD', 'A slip is a flat tire', 'Patch it and keep driving. Nothing resets.'], ['check', '#5EEAD4', 'It stays on this phone', 'No account. Nobody else sees it.']].map(function(r){
+      return '<div class="card tight row" style="gap:12px">' + D.tile(r[0], r[1], 'lg') + '<div><b>' + r[2] + '</b><div class="small faint">' + r[3] + '</div></div></div>'; }).join('') + '</div><button class="btn primary block lg" data-a="obNext">Got it</button>');
   return wrap('<div class="stack center"><span class="label">Optional</span><h1>Lock it?</h1><p>Set a 4-digit PIN so nobody else can open Aura on your phone.</p></div><div class="grid2"><input type="password" id="op1" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="PIN" style="text-align:center;letter-spacing:.4em"><input type="password" id="op2" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Again" style="text-align:center;letter-spacing:.4em"></div>' +
     '<button class="btn primary block lg" data-a="obPin">Set PIN</button><button class="btn ghost block" data-a="obFinish">Skip</button>');
 });
@@ -115,7 +118,7 @@ UI.route('lock', function(){
 X.dots = function(){ var el = document.getElementById('pins'); if (el) el.querySelectorAll('i').forEach(function(d, k){ d.classList.toggle('on', k < UI.flow.pin.length); }); };
 UI.act('key', function(el){
   var f = UI.flow, v = el.dataset.v; f.pin = f.pin || ''; if (v === 'del') f.pin = f.pin.slice(0, -1); else if (f.pin.length < 4) f.pin += v; X.dots(); UI.vibe(8);
-  if (f.pin.length === 4) { if (S.hash(f.pin) === S.d.pin) { UI.unlocked = true; UI.flow = {}; UI.render(); }
+  if (f.pin.length === 4) { if (S.hash(f.pin) === S.d.pin) { UI.unlocked = true; UI.flow = {}; UI.render(); RW.check(); }
     else { f.pin = ''; var p = document.getElementById('pins'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); UI.vibe([50, 40, 50]); setTimeout(X.dots, 350); } }
 });
 UI.act('forgot', function(){ UI.sheet('<div class="stack"><h2>Forgot your PIN?</h2><p>There\'s no account, so there\'s nothing to recover it with. The only way in is deleting all data on this phone and starting over.</p><button class="btn block" data-a="forgotWipe">Delete all data and start over</button><button class="btn ghost block" data-a="closeSheet">Cancel</button></div>'); });

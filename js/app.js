@@ -22,9 +22,12 @@
     if (S.d.pin && away > 6e4) { UI.unlocked = false; again = true; }
     if (away > 10 * 6e4 && S.isNight() && !UI.needNight) { UI.needNight = true; again = true; }
     if (S.isLow() !== (document.body.dataset.theme === 'low') && UI.path() === 'today') again = true;
+    if (window.P) P.health();
     if (again) { UI.capture(); UI.render(); }
   });
   UI.render();
   if (window.P && P.standalone() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
+  if (window.P) setTimeout(P.health, 1500);
+  if (!S.d.pin) RW.check();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
