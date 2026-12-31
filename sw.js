@@ -5,7 +5,9 @@ var FILES = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'icons/icon.
 self.addEventListener('install', function(e){ e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FILES.map(function(f){ return new Request(f, {cache:'reload'}); })); }).then(function(){ return self.skipWaiting(); })); });
 self.addEventListener('activate', function(e){ e.waitUntil(caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return k !== CACHE; }).map(function(k){ return caches.delete(k); })); }).then(function(){ return self.clients.claim(); })); });
 self.addEventListener('fetch', function(e){
-  var req = e.request; if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  var req = e.request, u = new URL(req.url); if (req.method !== 'GET' || u.origin !== self.location.origin) return;
+  var rel = u.pathname.slice(new URL(self.registration.scope).pathname.length);
+  if (rel.indexOf('/') > -1 && !/^(js|icons)\//.test(rel)) return; /* other apps in subfolders (e.g. trading-academy/) handle their own requests */
   e.respondWith(caches.open(CACHE).then(function(c){
     return c.match(req, {ignoreSearch:true}).then(function(hit){
       var net = fetch(req).then(function(res){ if (res && res.ok) c.put(req, res.clone()); return res; }).catch(function(){ return hit || (req.mode === 'navigate' ? c.match('index.html') : undefined); });
@@ -21,7 +23,8 @@ self.addEventListener('push', function(e){
 self.addEventListener('notificationclick', function(e){
   e.notification.close(); var url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(list){
-    for (var i = 0; i < list.length; i++) { var c = list[i]; if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) { if (c.navigate) c.navigate(url).catch(function(){}); return c.focus(); } }
+    var sc = self.registration.scope;
+    for (var i = 0; i < list.length; i++) { var c = list[i], base = c.url.split('#')[0].split('?')[0]; if ((base === sc || base === sc + 'index.html') && 'focus' in c) { if (c.navigate) c.navigate(url).catch(function(){}); return c.focus(); } }
     return self.clients.openWindow(url);
   }));
 });
