@@ -15,14 +15,17 @@ Soc.chart = function(){
 };
 Soc.count = function(i){ return S.d.missions.filter(function(m){ return m.id === i; }).length; };
 UI.route('social', function(){
-  var lvName = ['', 'Warm-up', 'Easy reps', 'Medium reps', 'Heavy reps'], ladder = '';
-  [1, 2, 3, 4].forEach(function(lv){ ladder += '<div class="label" style="margin:14px 0 2px">' + lvName[lv] + '</div>' + D.missions.map(function(m, i){ if (m.lv !== lv) return ''; var n = Soc.count(i);
-    return '<a class="item" href="#/social/mission/' + i + '" style="color:inherit;text-decoration:none"><span class="box' + (n ? ' on' : '') + '">' + (n ? UI.icon('check') : '') + '</span><div class="t"><b>' + UI.esc(m.t) + '</b><span>' + (n ? n + '× done · ' : '') + '+20 XP, awkward = +40</span></div><span class="chev">' + UI.icon('right') + '</span></a>'; }).join(''); });
+  var lvName = ['', 'Warm-up', 'Easy reps', 'Medium reps', 'Heavy reps'], ladder = '', mrow = function(m, i){ var n = Soc.count(i);
+    return '<a class="item" href="#/social/mission/' + i + '" style="color:inherit;text-decoration:none"><span class="box' + (n ? ' on' : '') + '">' + (n ? UI.icon('check') : '') + '</span><div class="t"><b>' + UI.esc(m.t) + '</b><span>' + (n ? n + '× done · ' : '') + '+20 XP, awkward = +40</span></div><span class="chev">' + UI.icon('right') + '</span></a>';
+  };
+  if (UI.flow.all) [1, 2, 3, 4].forEach(function(lv){ ladder += '<div class="label" style="margin:12px 0 2px">' + lvName[lv] + '</div>' + D.missions.map(function(m, i){ return m.lv === lv ? mrow(m, i) : ''; }).join(''); });
+  else ladder = D.missions.map(function(m, i){ return i; }).sort(function(x, y){ return Soc.count(x) - Soc.count(y) || D.missions[x].lv - D.missions[y].lv || x - y; }).slice(0, 3).map(function(i){ return mrow(D.missions[i], i); }).join('');
+  ladder += '<button class="btn ghost block sm" data-a="misAll">' + (UI.flow.all ? 'Show less' : 'See all ' + D.missions.length + ' missions') + '</button>';
   var q = function(id, ic){ var c = D.cards[id]; return '<a class="card tap tight stack-s" href="#/social/card/' + id + '" style="display:block;color:inherit;text-decoration:none"><b style="font-size:14.5px;line-height:1.3;display:block">' + c.t + '</b><span class="small faint">' + c.a + '</span></a>'; };
   return '<div class="stack"><div class="top" style="align-items:flex-start"><div><span class="label">Phase 2 · External Aura</span><h1 style="margin-top:4px">School & Social Mastery</h1></div><button class="icon-btn" data-a="menu" aria-label="Menu">' + UI.icon('menu') + '</button></div>' +
     Soc.chart() +
     '<div class="grid2"><a class="card tap stack-s" href="#/social/ford" style="display:block;color:inherit;text-decoration:none"><span class="label">Mind blank?</span><h3>The F.O.R.D. Cheat Code</h3></a><a class="card tap stack-s" href="#/social/walk" style="display:block;color:inherit;text-decoration:none"><span class="label">Dry answers?</span><h3>The Walk-Away</h3></a></div>' +
-    '<div class="card"><div class="row between"><span class="label">Missions · The ladder</span>' + UI.why(['exposure', 'shameattack', 'strangers'], 'Why') + '</div><p class="small" style="margin-top:6px">Start at the bottom rung. Every mission: predict, go, log. Awkward reps earn double.</p>' + ladder + '</div>' +
+    '<div class="card"><div class="row between"><span class="label">Missions · The ladder</span>' + UI.why(['exposure', 'shameattack', 'strangers'], 'Why') + '</div><p class="small" style="margin-top:4px">Predict, go, log. Awkward reps earn double.</p>' + ladder + '</div>' +
     '<div class="label">Quick cards</div><div class="grid2">' + ['slower', 'amor', 'three', 'mirror', 'madface', 'ego'].map(function(id){ return q(id); }).join('') + '</div>' +
     '<a class="card tap row" href="#/social/replies" style="color:inherit;text-decoration:none">' + UI.icon('copy') + '<div class="grow"><b>No-guilt replies</b><div class="small faint">Late to reply? Copy one and send it.</div></div>' + UI.icon('right') + '</a></div>';
 });
@@ -112,3 +115,4 @@ UI.route('social/replies', function(){
     D.replies.map(function(r){ return '<button class="card tap row" style="width:100%;text-align:left" data-a="copy" data-text="' + UI.esc(r) + '"><span class="grow" style="color:var(--fg)">' + UI.esc(r) + '</span>' + UI.icon('copy') + '</button>'; }).join('') +
     '<p class="small faint center">Tap to copy. Then paste and send.</p></div>';
 });
+UI.act('misAll', function(){ UI.flow.all = !UI.flow.all; UI.keepY = true; UI.refresh(); });

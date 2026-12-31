@@ -19,6 +19,7 @@ var IC = {
   plus:'<path d="M12 5v14M5 12h14"/>', pen:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   rot:'<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>', drop:'<path d="M12 3v13M6 10l6 6 6-6M5 21h14"/>',
   del:'<path d="M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   radar:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 19 5"/>'
 };
 UI.icon = function(n){ return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || '') + '</svg>'; };
@@ -66,8 +67,9 @@ UI.render = function(){
   var low = S.isLow(), theme = out.theme || (low && ['today','minimum','sos','game'].indexOf(parts[0]) > -1 ? 'low' : UI.themeFor[parts[0]] || 'today');
   document.body.dataset.theme = theme; document.body.classList.toggle('reduced', !!S.d.settings.reduced);
   var showNav = out.nav !== false && !low, showSos = out.sos !== false, tab = parts[0];
-  var nav = showNav ? '<nav class="nav" aria-label="Main">' + UI.tabs.map(function(t){ return '<a href="#/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + UI.icon(t[0]) + t[1] + '</a>'; }).join('') + '</nav>' : '';
-  var sos = showSos ? '<button class="sos' + (showNav ? '' : ' solo') + '" data-go="#/sos" aria-label="SOS: ride out an urge">' + UI.icon('wave') + '</button>' : '';
+  var sosBtn = showSos ? '<button class="sos' + (showNav ? '' : ' solo') + '" data-go="#/sos" aria-label="SOS: ride out an urge">' + UI.icon('wave') + '</button>' : '';
+  var nav = showNav ? '<nav class="nav" aria-label="Main">' + UI.tabs.map(function(t){ return '<a href="#/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + UI.icon(t[0]) + t[1] + '</a>'; }).join('') + sosBtn + '</nav>' : '';
+  var sos = showNav ? '' : sosBtn;
   var app = document.getElementById('app'); app.className = showNav ? '' : 'bare';
   app.innerHTML = (out.bg || '') + '<div class="screen' + (out.cls ? ' ' + out.cls : '') + '">' + out.html + '</div>' + nav + sos;
   if (!out.keepScroll) window.scrollTo(0, 0);
@@ -115,9 +117,9 @@ UI.act('why', function(el){
 UI.act('copy', function(el){ UI.copy(el.dataset.text); });
 UI.act('menu', function(){
   var items = [['#/review','moon','The Evening Review','9:00 PM'], ['#/low/on','battery','Low Battery Mode','Dead day? Shrink everything to 60 seconds'],
-    ['#/night','moon','4 AM Mode','Late-night screen'], ['#/letter','pen','Cold-State Letter','A message from calm you'],
+    ['#/night','moon','4 AM Mode','Late-night screen'], ['#/letter','pen','Cold-State Letter','A message from calm you'], ['#/reminders','bell','Reminders','8 AM and 9 PM, discreet'],
     ['#/why','book','Why It Works','The research library'], ['#/wrapped','spark','Aura Wrapped','Your month in slides'],
-    ['#/heavy','life','If It Gets Heavy',''], ['#/settings','sliders','Settings','Name, PIN, backup, reminders']];
+    ['#/heavy','life','If It Gets Heavy',''], ['#/settings','sliders','Settings','Name, PIN, backup']];
   UI.sheet('<div>' + items.map(function(i){ return '<a class="item" href="' + i[0] + '" style="color:inherit;text-decoration:none">' + UI.icon(i[1]) + '<div class="t"><b>' + i[2] + '</b>' + (i[3] ? '<span>' + i[3] + '</span>' : '') + '</div><span class="chev">' + UI.icon('right') + '</span></a>'; }).join('') + '</div>');
 });
 document.addEventListener('input', function(e){ var o = e.target.dataset && e.target.dataset.out; if (o) { var el = document.getElementById(o); if (el) el.textContent = e.target.value; } });

@@ -1,11 +1,11 @@
 /* Calm: Phase 1, The Monk Practice. */
 var Calm = window.Calm = {};
 UI.route('calm', function(){
-  var c = function(go, title, sub, xp, why){ return '<a class="card tap stack-s" href="' + go + '" style="display:block;color:inherit;text-decoration:none"><div class="row between"><h3>' + title + '</h3>' + xp + '</div><p class="small">' + sub + '</p></a>'; };
+  var c = function(go, title, sub, xp, why){ return '<a class="card tight tap stack-s" href="' + go + '" style="display:block;color:inherit;text-decoration:none"><div class="row between"><h3>' + title + '</h3>' + xp + '</div><p class="small">' + sub + '</p></a>'; };
   return '<div class="stack"><div class="top" style="align-items:flex-start"><div><span class="label">Phase 1 · Internal Anchor</span><h1 style="margin-top:4px">The Monk Practice</h1></div><button class="icon-btn" data-a="menu" aria-label="Menu">' + UI.icon('menu') + '</button></div>' +
-    c('#/calm/cloud', '10-Minute Cloud Watching', 'Sit on the floor, back straight. Watch thoughts drift by like clouds and rest in the Empty Space at the bottom of each exhale. 1, 5 or 10 minutes.', '<span class="xp">+10 to +30 XP</span>') +
-    c('#/calm/ground', 'The 5-4-3-2-1 Grounding', 'Panic in public? Five senses, one tap per step, dim screen nobody will notice.', UI.xpTag('ground')) +
-    c('#/calm/sigh', 'Cyclic Sighing', 'Two inhales through the nose, one long exhale through the mouth. 5 minutes. The strongest breathing result in the research bank.', UI.xpTag('sigh')) +
+    c('#/calm/cloud', '10-Minute Cloud Watching', 'Floor, back straight. Rest in the Empty Space. 1, 5 or 10 min.', '<span class="xp">+10 to +30 XP</span>') +
+    c('#/calm/ground', 'The 5-4-3-2-1 Grounding', 'Panic in public? Five senses on a dim screen. 1 min.', UI.xpTag('ground')) +
+    c('#/calm/sigh', 'Cyclic Sighing', 'Two inhales, one long exhale. Best-tested breathing trick. 5 min.', UI.xpTag('sigh')) +
     '<div class="row wrap" style="gap:8px">' + UI.why(['cloudsci', 'sigh', 'ground54321']) + '</div></div>';
 });
 /* Breath engine: phases = [[label, seconds, scale]]. Calls onPhase for haptics and text. */

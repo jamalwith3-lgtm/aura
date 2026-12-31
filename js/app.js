@@ -25,5 +25,6 @@
     if (again) { UI.capture(); UI.render(); }
   });
   UI.render();
+  if (window.P && P.standalone() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function(){});
 })();

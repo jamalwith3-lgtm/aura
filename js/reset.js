@@ -14,9 +14,9 @@ Rs.heat = function(ym){
 Rs.stats = function(){
   var mf = S.monthFree(), w = S.riskWindow(), tr = S.topTrigger(), ws = S.waveStats();
   var st = function(n, l, sm){ return '<div class="stat"><span class="num"' + (sm ? ' style="font-size:19px;line-height:1.35"' : '') + '>' + n + '</span><span class="label">' + l + '</span></div>'; };
-  return '<div class="grid2">' + st(mf.free + '<span class="faint" style="font-size:16px"> of ' + mf.total + '</span>', 'Habit-free days this month') + st(S.longestRun(), 'Longest run (days)') +
-    st(S.d.urges.length, 'Urges surfed') + st(ws ? ws.drop + '<span class="faint" style="font-size:16px"> pts</span>' : '–', 'Avg urge drop') +
-    st(w ? UI.esc(w.label.replace(' and ', '–')) : 'Need data', 'Riskiest window', true) + st(tr ? UI.esc(tr) : 'Need data', 'Most common trigger', true) + '</div>';
+  var bit = function(l, v){ return '<div><span class="label">' + l + '</span><div style="font-weight:650">' + v + '</div></div>'; };
+  return '<div class="grid3">' + st(mf.free + '<span class="faint" style="font-size:14px">/' + mf.total + '</span>', 'Free this month') + st(S.longestRun(), 'Longest run') + st(S.d.urges.length, 'Urges surfed') + '</div>' +
+    '<div class="card tight row between wrap" style="gap:10px">' + bit('Riskiest', w ? UI.esc(w.label.replace(' and ', '–')) : 'Need data') + bit('Trigger', tr ? UI.esc(tr) : 'Need data') + bit('Avg drop', ws ? ws.drop + ' pts' : '–') + '</div>';
 };
 Rs.info = function(id){ var c = D.reset[id], open = UI.flow.open === id;
   return '<div class="card' + (open ? ' glow' : '') + '"><button class="row between" style="width:100%;background:none;border:0;padding:0;text-align:left;cursor:pointer;min-height:44px" data-a="rsOpen" data-v="' + id + '"><div><span class="label">' + c.s + '</span><h3 style="margin-top:2px">' + c.t + '</h3></div>' + UI.icon(open ? 'x' : 'right') + '</button>' +
