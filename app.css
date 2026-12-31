@@ -251,3 +251,11 @@ button.card{display:flex;font:inherit;cursor:pointer}
 .notif b{font-size:13px}
 .notif-ic{flex:none;width:34px;height:34px;border-radius:9px;background:#07070B url(icons/icon-192.png) center/cover;border:1px solid var(--line2)}
 .pill.warn{border-color:rgba(251,146,60,.55);color:#FDBA74}.pill.warn svg.i{stroke:#FDBA74}
+/* v4: Crush Check gauge + Attention Cup */
+.gauge{width:100%}
+.gauge-bar{position:relative;height:10px;border-radius:9px;background:linear-gradient(90deg,#5EEAD4 0%,#5EEAD4 25%,#FBBF24 50%,#F472B6 78%,#F472B6 100%);opacity:.9;margin:10px 0 6px}
+.gauge-bar i{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #07070B;box-shadow:0 0 0 2px #fff,0 0 16px rgba(255,255,255,.7);transform:translate(-50%,-50%);animation:gaugeIn .7s .2s var(--ease) both}
+@keyframes gaugeIn{from{transform:translate(-50%,-50%) scale(0)}}
+.cup{flex:none;display:block;overflow:visible}
+.cup-wave{animation:cupBob 3.2s ease-in-out infinite}
+@keyframes cupBob{50%{transform:translateY(1.5px)}}

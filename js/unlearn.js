@@ -2,14 +2,19 @@
 var Un = window.Un = {};
 UI.route('unlearn', function(){
   var f = UI.flow;
-  var ex = D.explain.map(function(x){ var open = f.open === x.id;
+  var acc = function(list){ return list.map(function(x){ var open = f.open === x.id;
     return '<div class="card' + (open ? ' glow' : '') + '"><button class="row between" style="width:100%;background:none;border:0;padding:0;text-align:left;cursor:pointer;min-height:44px" data-a="unOpen" data-v="' + x.id + '"><div><span class="label">' + x.s + '</span><h3 style="margin-top:2px">' + x.t + '</h3></div>' + UI.icon(open ? 'x' : 'right') + '</button>' +
-      (open ? '<div class="stack-s" style="margin-top:10px">' + x.b.map(function(p){ return '<p>' + UI.esc(p) + '</p>'; }).join('') + '<div>' + UI.why(x.why) + '</div></div>' : '') + '</div>'; }).join('');
-  return {keepScroll:!!f.keep, html:'<div class="stack"><div class="top" style="align-items:flex-start"><div><span class="label">Module 1</span><h1 style="margin-top:4px">Unlearn her</h1></div><button class="icon-btn" data-a="menu" aria-label="Menu">' + UI.icon('menu') + '</button></div>' +
+      (open ? '<div class="stack-s" style="margin-top:10px">' + x.b.map(function(p){ return '<p>' + UI.esc(p) + '</p>'; }).join('') + '<div>' + UI.why(x.why) + '</div></div>' : '') + '</div>'; }).join(''); };
+  var wk = AT.week().length, cc = S.d.crush.length;
+  var attach = '<div class="label" style="margin-top:8px">Getting attached fast</div>' +
+    '<a class="card tap row" href="#/unlearn/crush" style="color:inherit;text-decoration:none;gap:12px">' + D.tile('heart', '#F472B6', 'lg') + '<div class="grow"><div class="row between"><h3>Crush Check</h3>' + UI.xpTag('crush') + '</div><p class="small" style="margin-top:2px">She was nice to you. What does it actually mean?' + (cc ? ' · ' + cc + ' done' : '') + '</p></div></a>' +
+    '<a class="card tap row" href="#/unlearn/cup" style="color:inherit;text-decoration:none;gap:12px">' + AT.cupSvg(AT.week(), 'hub', 36) + '<div class="grow"><div class="row between"><h3>Attention Cup</h3>' + UI.xpTag('cup') + '</div><p class="small" style="margin-top:2px">' + wk + ' of ' + D.sources.length + ' sources this week. More sources, calmer head.</p></div></a>' +
+    '<div class="label" style="margin-top:4px">Why it hits so hard</div>' + acc(D.attach);
+  return {keepScroll:!!f.keep, html:'<div class="stack"><div class="top" style="align-items:flex-start"><div><span class="label">Module 1 · The ex and getting attached</span><h1 style="margin-top:4px">Unlearn</h1></div><button class="icon-btn" data-a="menu" aria-label="Menu">' + UI.icon('menu') + '</button></div>' +
     '<a class="btn primary block lg" href="#/unlearn/missing">Missing her right now</a>' +
     '<div class="grid2"><a class="card tap stack-s" href="#/unlearn/burn" style="display:block;color:inherit;text-decoration:none">' + D.tile('flame', '#FB923C', 'lg') + '<h3>Release the Ex\'s Shame</h3><span class="small faint">Type it. Burn it.</span></a>' +
     '<a class="card tap stack-s" href="#/unlearn/who" style="display:block;color:inherit;text-decoration:none">' + D.tile('spark', '#C4B5FD', 'lg') + '<h3>Who am I now?</h3><span class="small faint">' + S.d.identity.length + ' thing' + (S.d.identity.length === 1 ? '' : 's') + ' that are only yours</span></a></div>' +
-    '<div class="label" style="margin-top:8px">What actually happened</div>' + ex +
+    attach + '<div class="label" style="margin-top:8px">What actually happened with her</div>' + acc(D.explain) +
     '<div class="card tight small">' + UI.esc(R.byId.lonely.b) + ' (' + UI.esc(R.byId.lonely.c) + ')</div></div>'};
 });
 UI.act('unOpen', function(el){ UI.flow.open = UI.flow.open === el.dataset.v ? null : el.dataset.v; UI.flow.keep = true; UI.keepY = true; UI.refresh(); });

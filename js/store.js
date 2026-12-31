@@ -10,7 +10,7 @@ S.hour = function(){ return new Date().getHours(); };
 S.isNight = function(){ var h = S.hour(); return h >= 23 || h < 5; };
 S.blank = function(){ return {v:1, created:Date.now(), start:S.dayKey(), name:'', pin:null, onboarded:false,
   settings:{sound:false, reduced:false}, xp:0, log:[], urges:[], slips:[], missions:[], reviews:{}, energy:{},
-  low:null, stop:null, plans:[], hurts:[], identity:[], letter:'', journal:[], phoneOut:null, seen:{}, push:null, badges:{}}; };
+  low:null, stop:null, plans:[], hurts:[], identity:[], letter:'', journal:[], phoneOut:null, seen:{}, push:null, badges:{}, crush:[], cup:{}}; };
 S.load = function(){
   try { var raw = localStorage.getItem(S.KEY); S.d = raw ? S.merge(JSON.parse(raw)) : S.blank(); }
   catch (e) { S.d = S.blank(); }

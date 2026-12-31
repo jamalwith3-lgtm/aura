@@ -17,6 +17,8 @@ RW.B = [
   {id:'burn5', n:'Let It Burn', d:'Release the shame 5 times', ic:'flame', c:'#FB923C', g:5, v:function(){ return RW.cnt(['burn']); }},
   {id:'dead', n:'Dead-Day Hero', d:'Do the 1-Minute Minimum on a Low Battery day', ic:'battery', c:'#FBBF24', g:1, v:function(){ return S.d.log.filter(function(e){ return e.k === 'min1' && e.n === 'low'; }).length; }},
   {id:'letter', n:'Note to Self', d:'Write your Cold-State Letter', ic:'pen', c:'#5EEAD4', g:1, v:function(){ return S.d.letter ? 1 : 0; }},
+  {id:'check3', n:'Reality Check', d:'Do 3 Crush Checks', ic:'heart', c:'#F472B6', g:3, v:function(){ return S.d.crush.length; }},
+  {id:'cup5', n:'Full Cup', d:'Get good attention from 5 different sources in one week', ic:'cup', c:'#5EEAD4', g:5, v:function(){ return window.AT ? AT.week().length : 0; }},
   {id:'who5', n:'Who I Am', d:'Add 5 things to Who am I now?', ic:'unlearn', c:'#C4B5FD', g:5, v:function(){ return S.d.identity.length; }}
 ];
 RW.byId = {}; RW.B.forEach(function(b){ RW.byId[b.id] = b; });

@@ -9,11 +9,11 @@ D.levels = [
 ];
 /* Fixed rewards, always shown before you start. */
 D.xp = {min1:10, cloud1:10, cloud5:20, cloud10:30, sigh:20, ground:10, urge:25, mission:20, missionAwk:40,
-  missing:20, burn:10, review:15, slower:5, amor:10, three:5, mirror:5, ego:5, ford:5, walk:5, plan:10, game:5, letter:10, identity:5, day:25};
+  missing:20, burn:10, review:15, slower:5, amor:10, three:5, mirror:5, ego:5, ford:5, walk:5, plan:10, game:5, letter:10, identity:5, day:25, crush:15, cup:5};
 D.toolNames = {min1:'1-Minute Minimum', cloud1:'Cloud Watching', cloud5:'Cloud Watching', cloud10:'Cloud Watching', sigh:'Cyclic Sighing',
   ground:'5-4-3-2-1 Grounding', urge:'Urge surfed', mission:'Social mission', missionAwk:'Social mission', missing:'Missing her, handled',
   burn:'Released the shame', review:'Evening Review', slower:'Speak 10% Slower', amor:'Amor Fati', three:'3-Second Rule', mirror:'Mirror Rule',
-  ego:'Ego Shield check', ford:'F.O.R.D.', walk:'The Walk-Away', plan:'If-then plan', game:'Block game', letter:'Cold-State Letter', identity:'Who am I now?', day:'Full day bonus'};
+  ego:'Ego Shield check', ford:'F.O.R.D.', walk:'The Walk-Away', plan:'If-then plan', game:'Block game', letter:'Cold-State Letter', identity:'Who am I now?', day:'Full day bonus', crush:'Crush Check', cup:'Attention Cup'};
 /* His Deep Aura Master Blueprint. f: d = Daily, w = When it happens. done: XP tool ids that tick it. */
 D.phases = [
   {n:'Phase 1: The Monk Practice', s:'Internal Anchor', items:[
@@ -125,3 +125,21 @@ D.look = {cloud:['calm', '#38BDF8', '10–30'], ground:['spark', '#2DD4BF', 10],
   ford:['social', '#818CF8', 5], walk:['right', '#93C5FD', 5], mirror:['social', '#A5B4FC', 5], label:['wave', '#A78BFA', 25], repair:['wave', '#8B5CF6', 25],
   shame:['flame', '#FB923C', 10], min1:['battery', '#FBBF24', 10], seneca:['reset', '#C4B5FD', 10], review:['moon', '#818CF8', 15]};
 D.tile = function(ic, c, cls){ return '<span class="tile' + (cls ? ' ' + cls : '') + '" style="--tc:' + c + '">' + UI.icon(ic) + '</span>'; };
+/* Getting attached fast. s: 1 = friendly with most people, 2 = more specific to you. */
+D.signals = [
+  {id:'hi', t:'Said hi or smiled', s:1}, {id:'laugh', t:'Laughed at my joke', s:1}, {id:'reply', t:'Replied to my message', s:1},
+  {id:'nice', t:'Was nice or helped me', s:1}, {id:'first', t:'Started a chat first', s:2}, {id:'again', t:'Came back to talk again', s:2},
+  {id:'remember', t:'Remembered something I said', s:2}, {id:'asked', t:'Asked me questions back', s:2}, {id:'plans', t:'Suggested hanging out', s:2}
+];
+D.sigById = {}; D.signals.forEach(function(x){ D.sigById[x.id] = x; });
+D.sources = [
+  {id:'brother', t:'My brother', c:'#60A5FA'}, {id:'family', t:'Family', c:'#38BDF8'}, {id:'friend', t:'A friend', c:'#5EEAD4'}, {id:'team', t:'Teammate', c:'#2DD4BF'},
+  {id:'teacher', t:'Teacher or coach', c:'#FDE68A'}, {id:'girl', t:'A girl', c:'#F472B6'}, {id:'online', t:'Online friend', c:'#A78BFA'}, {id:'new', t:'Someone new', c:'#FB923C'}
+];
+D.attach = [
+  {id:'rare', t:'Rare feels huge', s:'Scarcity', b:['When something is rare, your brain rates it as worth more. The same cookies got rated better from a nearly empty jar than from a full one.', 'If you barely get attention, one girl\'s attention feels like a lot. That\'s the math of scarcity, not proof she\'s the one.', 'The fix is more sources of attention, not more of her. That\'s the Attention Cup.'], why:['scarcity', 'lonely']},
+  {id:'back', t:'Her attention turns into your liking', s:'Reciprocal liking', b:['People tend to like whoever seems to like them. It\'s one of the most reliable findings about attraction.', 'So when she\'s nice to you, your brain starts liking her back fast, sometimes before you really know her.', 'Ask yourself: do I like her, or how she made me feel?'], why:['reciprocal']},
+  {id:'unsure', t:'Not knowing keeps you hooked', s:'Uncertainty', b:['People who didn\'t know whether someone liked them thought about that person the most, and ended up the most attracted.', 'The "does she or doesn\'t she" loop feels like love. A lot of it is just uncertainty.', 'The cure is more data: a few more real conversations, or a respectful low-stakes invite.'], why:['uncertainty', 'limerence']},
+  {id:'flirt', t:'Friendly isn\'t the same as interested', s:'Hard to read', b:['Guys tend to read more interest into a girl\'s friendliness than she meant. It\'s a known bias.', 'Flirting is hard to read for everyone. People are better at spotting when it isn\'t happening than when it is.', 'One smile can\'t tell you much. A pattern over a few weeks can. Use the Crush Check.'], why:['overperceive', 'flirtdetect']},
+  {id:'fast', t:'Why you attach so fast', s:'The Void again', b:['With your ex, being chosen felt like everything. That\'s The Void: you were dating the feeling, not the girl.', 'People with an anxious attachment style feel love as all-consuming: obsessing, needing it returned, big highs and lows. It\'s a pattern you learned, not who you are.', 'Patterns shift with reps: a fuller cup, real friendships, and getting to know someone slowly.'], why:['attachstyle', 'identity']}
+];
