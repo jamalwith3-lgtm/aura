@@ -133,7 +133,7 @@ UI.route('profile', function(){
   return '<div class="stack">' + UI.top('Profile', '#/today') +
     '<div class="card hero center stack"><div class="avatar" style="width:76px;height:76px;font-size:30px;margin:0 auto;--o1:' + lv.o1 + ';--o2:' + lv.o2 + '">' + ini + '</div>' +
     '<div><h1>' + nm + '</h1><p class="small">Level ' + (lv.i + 1) + ' · ' + lv.n + ' · since ' + since + '</p></div>' +
-    '<div><div class="bar"><i data-to="' + Math.round(lv.prog * 100) + '" style="width:0%"></i></div><div class="row between small faint" style="margin-top:4px"><b class="num" style="color:var(--fg)">' + S.d.xp + ' XP</b><span>' + (D.levels[lv.i + 1] ? (lv.next - S.d.xp) + ' to Level ' + (lv.i + 2) : 'Max level') + '</span></div></div></div>' +
+    '<div><div class="bar xpbar"><i data-to="' + Math.round(lv.prog * 100) + '" style="width:0%"></i></div><div class="row between small faint" style="margin-top:4px"><b class="num" style="color:var(--fg)">' + S.d.xp + ' XP</b><span>' + (D.levels[lv.i + 1] ? (lv.next - S.d.xp) + ' to Level ' + (lv.i + 2) : 'Max level') + '</span></div></div></div>' +
     '<div class="grid3">' + st(RW.days(), 'Days practiced') + st(S.d.urges.length, 'Urges surfed') + st(S.d.missions.length, 'Social reps') +
       st(window.WN ? WN.total() : 0, 'Real-life wins') + st(Object.keys(S.d.reviews).length, 'Reviews') + st(got.length + '<span class="faint" style="font-size:13px">/' + RW.B.length + '</span>', 'Badges') + '</div>' +
     '<a class="card tight" href="#/badges" style="display:block;color:inherit;text-decoration:none"><div class="row between"><span class="label">Badges</span><span class="small faint">See all ›</span></div>' +

@@ -6,7 +6,7 @@ Today.PH = ['Monk', 'Social', 'Recovery', 'Review'];
 Today.rings = function(){
   var lv = S.level(S.d.xp), out = '';
   RW.daily().forEach(function(it, i){ var r = Today.R[i], C = (2 * Math.PI * r).toFixed(1), col = (D.look[it.id] || [0, '#5EEAD4'])[1], on = S.doneToday(it.done);
-    out += '<circle cx="100" cy="100" r="' + r + '" stroke="' + col + '" class="rt"/>' + (on ? '<circle cx="100" cy="100" r="' + r + '" stroke="' + col + '" class="rf" style="--c:' + C + ';color:' + col + ';animation-delay:' + (0.15 + i * 0.12).toFixed(2) + 's"/>' : ''); });
+    out += '<circle cx="100" cy="100" r="' + r + '" stroke="' + col + '" class="rt"/>' + (on ? '<circle cx="100" cy="100" r="' + r + '" stroke="' + col + '" class="rf' + (Today.just(it.done) ? ' just' : '') + '" style="--c:' + C + ';color:' + col + ';animation-delay:' + (0.15 + i * 0.12).toFixed(2) + 's"/>' : ''); });
   return '<div class="rings"><svg viewBox="0 0 200 200" aria-hidden="true">' + out + '</svg><div class="orb" style="--o1:' + lv.o1 + ';--o2:' + lv.o2 + ';--bright:' + S.bright().toFixed(2) + '"></div></div>';
 };
 Today.legend = function(){
@@ -27,8 +27,8 @@ Today.batt = function(){ return '<div class="batt">' + [1, 2, 3, 4, 5].map(funct
 Today.hero = function(){
   var lv = S.level(S.d.xp), asked = S.d.energy[S.today()], done = RW.dayDone(), all = RW.daily().length, nextName = (D.levels[lv.i + 1] || {}).n;
   return '<div class="card hero">' + '<a href="#/profile" class="rings-link" aria-label="Your profile">' + Today.rings() + '</a>' +
-    '<div class="center" style="margin-top:8px"><span class="label">Level ' + (lv.i + 1) + ' · ' + done + ' of ' + all + ' rings today</span><h2 style="margin-top:2px">' + lv.n + '</h2></div>' + Today.legend() +
-    '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round(lv.prog * 100) + '%"></i></div><div class="row between small faint" style="margin-top:4px"><b class="num" style="color:var(--fg)">' + S.d.xp + ' XP</b><span>' + (nextName ? (lv.next - S.d.xp) + ' to Level ' + (lv.i + 2) : 'Max level') + '</span></div>' +
+    '<div class="center" style="margin-top:8px"><span class="label"><span class="lvl" style="--o1:' + lv.o1 + ';--o2:' + lv.o2 + '">' + (lv.i + 1) + '</span>Level ' + (lv.i + 1) + ' · ' + done + ' of ' + all + ' rings today</span><h2 style="margin-top:2px">' + lv.n + '</h2></div>' + Today.legend() +
+    '<div class="bar xpbar" style="margin-top:12px"><i style="width:' + Math.round(lv.prog * 100) + '%"></i></div><div class="row between small faint" style="margin-top:4px"><b class="num" style="color:var(--fg)">' + S.d.xp + ' XP</b><span>' + (nextName ? (lv.next - S.d.xp) + ' to Level ' + (lv.i + 2) : 'Max level') + '</span></div>' +
     '<div style="margin-top:12px">' + Today.week() + '</div>' +
     (asked ? '' : '<div class="stack-s" style="margin-top:12px"><div class="row between"><span class="label">Battery today</span><span class="small faint">1 dead · 5 full</span></div>' + Today.batt() + '</div>') + '</div>';
 };
@@ -46,16 +46,17 @@ Today.next = function(){
   if (h < 21) return {t:'You\'re done for now.', s:'The Evening Review opens at 9 PM. Go live your life.'};
   return {t:'All done today.', s:'Phone out of reach. Sleep.'};
 };
-Today.nextLook = {review:['moon', '#818CF8'], cloud1:['calm', '#38BDF8'], mission:['social', '#60A5FA'], burn:['flame', '#FB923C']};
+Today.nextLook = {review:['moon', '#D97706', '#7C3AED'], cloud1:['calm', '#0D9488', '#0284C7'], mission:['social', '#2563EB', '#7C3AED'], burn:['flame', '#EA580C', '#DB2777']};
 Today.nextCard = function(){
-  var n = Today.next(), lk = Today.nextLook[n.xp] || ['check', '#5EEAD4'];
-  return '<div class="card glow"><div class="row between"><span class="label">Next up' + (n.d ? ' · ' + n.d : '') + '</span>' + (n.xp ? UI.xpTag(n.xp) : '') + '</div>' +
-    '<div class="next" style="margin-top:8px">' + D.tile(lk[0], lk[1], 'lg' + (n.go ? '' : ' done')) + '<div class="t"><h3>' + UI.esc(n.t) + '</h3><p class="small clamp2" style="margin-top:2px">' + UI.esc(n.s) + '</p></div>' + (n.go ? '<a class="btn primary sm" href="' + n.go + '">Start</a>' : '') + '</div></div>';
+  var n = Today.next(), lk = Today.nextLook[n.xp] || ['check', '#0F766E', '#334155'];
+  return '<div class="card next-hero" style="--n1:' + lk[1] + ';--n2:' + lk[2] + '"><div class="row between"><span class="label">Next up' + (n.d ? ' · ' + n.d : '') + '</span>' + (n.xp ? UI.xpTag(n.xp) : '') + '</div>' +
+    '<div class="next" style="margin-top:10px">' + D.tile(lk[0], '#ffffff', 'lg') + '<div class="t"><h3>' + UI.esc(n.t) + '</h3><p class="small clamp2" style="margin-top:2px">' + UI.esc(n.s) + '</p></div>' + (n.go ? '<a class="btn light sm" href="' + n.go + '">Start</a>' : '') + '</div></div>';
 };
+Today.just = function(keys){ var r = S.recent(); return !!(r && keys.indexOf(r.k) > -1); };
 Today.row = function(it){
   var daily = it.f === 'd', done = daily && S.doneToday(it.done), wk = S.countSince(it.done, 7), lk = D.look[it.id] || ['spark', '#93C5FD', 5];
   var right = done ? '<span class="small" style="color:#5EEAD4;font-weight:700">Done</span>' : '<span class="xp">+' + lk[2] + '</span>';
-  return '<a class="item' + (done ? ' is-done' : '') + '" href="' + it.go + '" style="color:inherit;text-decoration:none">' + D.tile(done ? 'check' : lk[0], lk[1], done ? 'done' : '') +
+  return '<a class="item' + (done ? ' is-done' : '') + '" href="' + it.go + '" style="color:inherit;text-decoration:none">' + D.tile(done ? 'check' : lk[0], lk[1], done ? 'done' + (Today.just(it.done) ? ' just' : '') : '') +
     '<div class="t"><b>' + it.t + '</b><span>' + it.a + (wk && !daily ? ' · ' + wk + '× this week' : '') + '</span></div>' + right + '</a>';
 };
 Today.daily = function(){

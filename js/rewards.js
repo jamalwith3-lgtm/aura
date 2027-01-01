@@ -49,10 +49,11 @@ RW.block = function(r){
   if (!r) return ''; var lv0 = S.level(r.before), lv = S.level(S.d.xp), to = Math.round(lv.prog * 100), from = lv.n === lv0.n ? Math.round(lv0.prog * 100) : 0;
   var done = RW.dayDone(), all = RW.daily().length, nextName = (D.levels[lv.i + 1] || {}).n;
   var dots = RW.daily().map(function(it){ var on = S.doneToday(it.done); return '<i class="' + (on ? 'on' : '') + '" title="' + UI.esc(it.t) + '"></i>'; }).join('');
-  return '<div class="rw stack">' +
+  var party = r.up || r.bonus || (r.badges && r.badges.length);
+  return '<div class="rw stack"' + (party ? ' data-party="1"' : '') + '>' +
     '<div class="row" style="justify-content:center;gap:8px"><span class="rw-xp">+<span data-count="' + r.xp + '">' + r.xp + '</span> XP</span>' + (r.bonus ? '<span class="rw-chip">+' + r.bonus + ' full day</span>' : '') + '</div>' +
     (r.up ? '<div class="rw-up"><span class="label">Level up</span><b>' + UI.esc(r.up) + '</b></div>' : '') +
-    '<div class="stack-s"><div class="bar"><i data-to="' + to + '" style="width:' + from + '%"></i></div><div class="row between small faint"><span>' + lv.n + '</span><span>' + (nextName ? (lv.next - S.d.xp) + ' XP to Level ' + (lv.i + 2) : 'Max level') + '</span></div></div>' +
+    '<div class="stack-s"><div class="bar xpbar"><i data-to="' + to + '" style="width:' + from + '%"></i></div><div class="row between small faint"><span>' + lv.n + '</span><span>' + (nextName ? (lv.next - S.d.xp) + ' XP to Level ' + (lv.i + 2) : 'Max level') + '</span></div></div>' +
     '<div class="row" style="justify-content:center;gap:10px"><span class="daydots">' + dots + '</span><span class="small faint">' + (done === all ? 'Full day done' : done + ' of ' + all + ' daily · all 4 = +' + D.xp.day + ' XP') + '</span></div>' +
     (r.badges && r.badges.length ? '<div class="stack-s"><span class="label">New badge</span><div class="chips" style="justify-content:center">' + r.badges.map(function(id){ var b = RW.byId[id]; return '<a class="badge-chip" href="#/badges" style="--bc:' + b.c + '">' + UI.icon(b.ic) + UI.esc(b.n) + '</a>'; }).join('') + '</div></div>' : '') + '</div>';
 };
@@ -70,6 +71,7 @@ UI.fx = function(root){
   root.querySelectorAll('[data-count]').forEach(function(el){ var n = +el.dataset.count, t0 = performance.now(); if (calm || !n) { el.textContent = n; return; }
     el.textContent = '0'; UI.loop(function(now){ var p = Math.min(1, (now - t0) / 900); el.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); }); });
   root.querySelectorAll('[data-to]').forEach(function(el){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.style.width = el.dataset.to + '%'; }); }); });
+  if (root.querySelector('[data-party]')) setTimeout(RW.confetti, 350);
   root.querySelectorAll('canvas.burst').forEach(function(cv){ RW.burst(cv, (cv.dataset.c || '#5EEAD4,#A78BFA,#FDE68A,#93C5FD').split(',')); UI.vibe([20, 40, 60]); });
 };
 /* Small reward for one-tap actions: floating +XP from the button. */
@@ -77,8 +79,29 @@ UI.pop = function(el, xp){
   if (!el || !xp) return; var r = el.getBoundingClientRect(), f = document.createElement('div'); f.className = 'xp-float'; f.textContent = '+' + xp + ' XP';
   f.style.left = (r.left + r.width / 2) + 'px'; f.style.top = (r.top + window.scrollY) + 'px'; document.body.appendChild(f); setTimeout(function(){ f.remove(); }, 1300); UI.vibe(25);
 };
-RW.toastNew = function(r){ if (!r) return; if (r.bonus) UI.toast('Full day done: +' + r.bonus + ' XP'); (r.badges || []).forEach(function(id, i){ setTimeout(function(){ UI.toast('Badge unlocked: ' + RW.byId[id].n); }, 1400 * (i + (r.bonus ? 1 : 0))); }); };
-RW.check = function(){ var f = RW.sweep(); if (f.length) { S.save(); RW.toastNew({badges:f}); } };
+RW.toastNew = function(r){ if (!r) return; var n = (r.badges || []).length;
+  if (r.bonus) UI.toast('Full day done: +' + r.bonus + ' XP');
+  (r.badges || []).forEach(function(id, i){ setTimeout(function(){ RW.badgeToast(RW.byId[id]); }, 1500 * (i + (r.bonus ? 1 : 0))); });
+  if (n || r.bonus || r.up) RW.confetti(); };
+RW.badgeToast = function(b){ if (!b) return; var t = document.createElement('div'); t.className = 'toast badge-toast'; t.style.setProperty('--bc', b.c);
+  t.innerHTML = '<span class="medal">' + UI.icon(b.ic) + '</span><span><small>Badge unlocked</small>' + UI.esc(b.n) + '</span>';
+  document.body.appendChild(t); UI.vibe([20, 40, 80]); UI.chime(true); setTimeout(function(){ t.remove(); }, 3500); };
+/* Full-screen confetti for big moments only: level up, full day, new badge. Fixed, never random rewards. */
+RW.quiet = function(){ var th = document.body.dataset.theme; return S.isNight() || th === 'night' || th === 'low'; };
+RW.confetti = function(){
+  if (UI.reduced() || RW.quiet() || document.querySelector('canvas.confetti')) return;
+  var cv = document.createElement('canvas'), ctx = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = window.innerHeight;
+  cv.className = 'confetti'; cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr); document.body.appendChild(cv);
+  var cols = ['#22D3EE', '#A855F7', '#EC4899', '#FDE68A', '#5EEAD4', '#60A5FA', '#FB923C'], ps = [], t0 = performance.now();
+  for (var i = 0; i < 130; i++) ps.push({x:W / 2 + (Math.random() - 0.5) * W * 0.3, y:H * 0.35, vx:(Math.random() - 0.5) * 11, vy:-6 - Math.random() * 9, w:5 + Math.random() * 6, h:8 + Math.random() * 8,
+    r:Math.random() * 6.3, vr:(Math.random() - 0.5) * 0.35, c:cols[i % cols.length], round:Math.random() < 0.3});
+  var step = function(now){ var t = (now - t0) / 1000; if (t > 2.8 || !cv.isConnected) { cv.remove(); return; } ctx.clearRect(0, 0, W, H);
+    ps.forEach(function(p){ p.vy += 0.28; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr; ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (2.8 - t) / 0.8));
+      ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, 6.3); ctx.fill(); } else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r))); ctx.restore(); });
+    requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+};
+RW.check = function(){ if (UI.needNight || RW.quiet()) return; var f = RW.sweep(); if (f.length) { S.save(); RW.toastNew({badges:f}); } };
 UI.route('badges', function(){
   RW.check(); var got = RW.B.filter(function(b){ return S.d.badges[b.id]; }).length;
   return '<div class="stack">' + UI.top('Badges', '#/today') +

@@ -29,7 +29,7 @@ UI.icon = function(n){ return '<svg class="i" viewBox="0 0 24 24" aria-hidden="t
 UI.esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
 UI.name = function(){ return UI.esc(S.d.name || 'Bro'); };
 UI.toast = function(msg){ var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 2700); };
-UI.vibe = function(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+UI.vibe = function(p){ try { var ua = navigator.userActivation; if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(p); } catch (e) {} };
 UI.reduced = function(){ return S.d.settings.reduced || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
 UI.ctx = function(){ if (!S.d.settings.sound) return null; var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
   if (!UI.ac) UI.ac = new C(); if (UI.ac.state === 'suspended') UI.ac.resume(); return UI.ac; };
