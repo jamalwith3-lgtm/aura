@@ -9,6 +9,7 @@
 
   /* ---- icons (one set: 24 viewBox, stroke 1.75, currentColor) ---- */
   var ICONS = {
+    medal: '<circle cx="12" cy="15" r="6"/><path d="M8 2l3 7M16 2l-3 7M8 2h8"/>',
     today: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     course: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
     sim: '<path d="M7 4v16M17 4v16"/><rect x="5" y="8" width="4" height="7"/><rect x="15" y="6" width="4" height="9"/>',
@@ -46,7 +47,7 @@
 
   /* ---- store (localStorage) ---- */
   var KEY = 'tradingAcademy.v1';
-  function defaults() { return { settings: { theme: 'system', startDate: '', capital: 10000, sim: {} }, progress: {}, quiz: {}, activity: [], journal: [] }; }
+  function defaults() { return { settings: { theme: 'system', startDate: '', capital: 10000, sim: {} }, progress: {}, quiz: {}, activity: [], journal: [], rewards: { aced: {}, jdays: {}, badges: {} } }; }
   function load() {
     var d = defaults();
     try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') { for (var k in d) if (s[k] != null) d[k] = s[k]; d.settings = Object.assign(defaults().settings, s.settings || {}); } } catch (e) { /* private mode or blocked */ }
@@ -55,7 +56,7 @@
   var store = App.store = load();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { say('Could not save to this browser (storage blocked or full).'); } }
   App.save = save;
-  function say(msg) { var l = $('#live'); if (!l) return; l.textContent = ''; setTimeout(function () { l.textContent = msg; }, 30); var t = $('#toast'); if (t) { t.textContent = msg; t.hidden = false; clearTimeout(say.tm); say.tm = setTimeout(function () { t.hidden = true; }, 3500); } }
+  function say(msg, cls) { var l = $('#live'); if (!l) return; l.textContent = ''; setTimeout(function () { l.textContent = msg; }, 30); var t = $('#toast'); if (t) { t.textContent = msg; t.className = cls || ''; t.hidden = false; clearTimeout(say.tm); say.tm = setTimeout(function () { t.hidden = true; }, 3500); } }
   App.say = say;
   function download(name, text, type) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); a.download = name;
@@ -231,6 +232,85 @@
     save();
   }
 
+  /* ---- rewards for learning only: XP, levels, badges. Never for trades, trade counts or profits. ---- */
+  var XP = { day: 100, quiz: 50, journal: 20 }, LEVEL_XP = 500;
+  var REWARD_NOTE = 'Rewards are for learning and discipline, never for trades or profits.';
+  function wcol(n) { n = parseInt(n, 10); return n > 0 ? ((n - 1) % 9) + 1 : 1; }
+  function rw() {
+    var r = store.rewards && typeof store.rewards === 'object' && !Array.isArray(store.rewards) ? store.rewards : (store.rewards = {});
+    ['aced', 'jdays', 'badges'].forEach(function (k) { if (!r[k] || typeof r[k] !== 'object' || Array.isArray(r[k])) r[k] = {}; });
+    return r;
+  }
+  function bestStreak() {
+    var ds = (store.activity || []).filter(function (x) { return /^\d{4}-\d\d-\d\d$/.test(x); }).sort(), best = 0, run = 0, prev = '';
+    ds.forEach(function (x) { if (x === prev) return; run = prev && dayDiff(prev, x) === 1 ? run + 1 : 1; if (run > best) best = run; prev = x; });
+    return best;
+  }
+  function doneCount() { return Object.keys(store.progress || {}).filter(function (k) { return store.progress[k] && store.progress[k].done; }).length; }
+  function xpInfo() {
+    var r = rw(), p = { day: doneCount() * XP.day, quiz: Object.keys(r.aced).length * XP.quiz, journal: Object.keys(r.jdays).length * XP.journal };
+    var xp = p.day + p.quiz + p.journal, lv = Math.floor(xp / LEVEL_XP) + 1;
+    return { xp: xp, parts: p, level: lv, base: (lv - 1) * LEVEL_XP, next: lv * LEVEL_XP, frac: (xp - (lv - 1) * LEVEL_XP) / LEVEL_XP };
+  }
+  function badgeDefs() {
+    var c = course(), r = rw(), done = doneCount(), best = bestStreak(), aced = Object.keys(r.aced).length;
+    var jn = (Object.keys(r.jdays).length || (store.journal || []).length) ? 1 : 0, total = c.days.length || 60;
+    var B = [{ id: 'first', name: 'First lesson', need: 'Mark your first day done.', glyph: '1', have: Math.min(done, 1), of: 1 }];
+    c.weeks.forEach(function (w) {
+      var ds = c.days.filter(function (d) { return d.week === w.n; });
+      B.push({ id: 'week' + w.n, week: w.n, name: 'Week ' + w.n + ' complete', need: 'Mark all ' + ds.length + ' days of Week ' + w.n + (w.title ? ' (' + w.title + ')' : '') + ' done.', glyph: 'W' + w.n, have: ds.filter(function (d) { return isDone(d.day); }).length, of: ds.length || 1 });
+    });
+    B.push({ id: 'streak7', name: '7-day streak', need: 'Mark a lesson done on 7 days in a row.', glyph: '7', have: Math.min(best, 7), of: 7 });
+    B.push({ id: 'streak30', name: '30-day streak', need: 'Mark a lesson done on 30 days in a row.', glyph: '30', have: Math.min(best, 30), of: 30 });
+    B.push({ id: 'quiz10', name: '10 perfect quizzes', need: 'Get every question right in 10 different day quizzes.', glyph: '10', have: Math.min(aced, 10), of: 10 });
+    B.push({ id: 'journal1', name: 'First journal entry', need: 'Write your first journal entry.', glyph: 'J', have: jn, of: 1 });
+    B.push({ id: 'course', name: 'Course complete', need: 'Mark all ' + total + ' days done.', glyph: String(total), have: Math.min(done, total), of: total });
+    return B;
+  }
+  function syncBadges() {
+    var r = rw(), B = badgeDefs(), fresh = [];
+    B.forEach(function (b) {
+      b.on = b.have >= b.of;
+      if (b.on && !r.badges[b.id]) { r.badges[b.id] = today(); fresh.push(b); } else if (!b.on && r.badges[b.id]) delete r.badges[b.id];
+      b.at = r.badges[b.id] || '';
+    });
+    return { all: B, fresh: fresh };
+  }
+  function nextBadge(B) { return B.filter(function (b) { return !b.on; }).sort(function (a, b) { return b.have / b.of - a.have / a.of; })[0] || null; }
+  function medal(b, big) {
+    var s = big ? 48 : 36;
+    return '<svg class="medal' + (b.on ? '' : ' off') + (b.week ? ' wc' + wcol(b.week) : '') + '" viewBox="0 0 40 48" width="' + s + '" height="' + Math.round(s * 1.2) + '" role="img" aria-label="' + esc(b.name + (b.on ? ' badge, earned' + (b.at ? ' ' + b.at : '') : ' badge, not earned yet')) + '">' +
+      '<path class="rib" d="M8 1h8l6 18h-8zM24 1h8l-6 18h-8z"/><circle class="disc" cx="20" cy="30" r="16"/><circle class="disc2" cx="20" cy="30" r="12"/><text class="glyph" x="20" y="34.5">' + esc(b.glyph) + '</text></svg>';
+  }
+  function levelRing(x) {
+    var c = 2 * Math.PI * 40, f = Math.max(0, Math.min(1, x.frac));
+    return '<svg class="lvring" viewBox="0 0 96 96" role="img" aria-label="Level ' + x.level + ': ' + (x.xp - x.base) + ' of ' + LEVEL_XP + ' XP toward level ' + (x.level + 1) + '"><circle class="lv-bg" cx="48" cy="48" r="40"/>' +
+      (f > 0 ? '<circle class="lv-fg" cx="48" cy="48" r="40" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 48 48)"/>' : '') +
+      '<text x="48" y="42" class="lv-t">Level</text><text x="48" y="66" class="lv-n">' + x.level + '</text></svg>';
+  }
+  function xpBar(x) { return '<span class="xpbar" role="progressbar" aria-label="XP toward level ' + (x.level + 1) + '" aria-valuemin="' + x.base + '" aria-valuemax="' + x.next + '" aria-valuenow="' + x.xp + '"><span style="width:' + Math.round(x.frac * 100) + '%"></span></span>'; }
+  function burst() {
+    $$('.burst').forEach(function (x) { if (x.parentNode) x.parentNode.removeChild(x); });
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    var b = document.createElement('div'), h = '', N = 20; b.className = 'burst'; b.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < N; i++) { var a = i / N * 2 * Math.PI, r = 60 + (i % 4) * 22; h += '<i class="bs s' + (i % 3) + (i % 4 === 0 ? ' gold' : ' wc' + (i % 9 + 1)) + '" style="--x:' + Math.round(Math.cos(a) * r) + 'px;--y:' + Math.round(Math.sin(a) * r) + 'px;--r:' + (i * 47 % 360) + 'deg"></i>'; }
+    b.innerHTML = h; document.body.appendChild(b); setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 1300);
+    return true;
+  }
+  function celebrate(msg) { var moved = burst(); say(msg, 'reward'); return moved; }
+  function badgeMsg(fresh) { return fresh.map(function (b) { return b.name + ' badge earned'; }).join(' \u00B7 '); }
+  function rewardsPanel() {
+    var x = xpInfo(), s = syncBadges(), nb = nextBadge(s.all);
+    var recent = s.all.filter(function (b) { return b.on; }).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }).slice(0, 4);
+    if (s.fresh.length) save();
+    return '<section class="panel rwpanel" aria-labelledby="rwH"><div class="shead"><h2 id="rwH">' + icon('medal') + ' Rewards</h2><a class="small" href="#/rewards">All badges</a></div>' +
+      '<div class="rw">' + levelRing(x) + '<div class="rwinfo"><p class="xpline"><span class="xpv num">' + num(x.xp, 0) + ' XP</span> <span class="small muted">Level <span class="num">' + x.level + '</span> \u00B7 next level at <span class="num">' + num(x.next, 0) + '</span> XP</span></p>' + xpBar(x) +
+      (nb ? '<div class="nextb">' + medal(nb) + '<p class="small">Next badge: <strong>' + esc(nb.name) + '</strong>, <span class="num">' + nb.have + '</span> of <span class="num">' + nb.of + '</span>.<br><span class="muted">' + esc(nb.need) + '</span></p></div>' : '<p class="small">Every badge earned.</p>') + '</div></div>' +
+      (recent.length ? '<div class="recent"><span class="label">Recent badges</span><ul class="medals">' + recent.map(function (b) { return '<li>' + medal(b) + '<span class="small">' + esc(b.name) + '</span></li>'; }).join('') + '</ul></div>' : '') +
+      '<p class="small muted rwnote">' + esc(REWARD_NOTE) + '</p></section>';
+  }
+  App.rewards = { XP: XP, LEVEL_XP: LEVEL_XP, info: xpInfo, badges: function () { return syncBadges().all; }, burst: burst, celebrate: celebrate, note: REWARD_NOTE };
+
   /* ---- pages ---- */
   var P = App.pages = {};
   var PAGES = {
@@ -245,6 +325,7 @@
     research: { t: 'Research', i: 'research', d: 'Findings behind the course: backtests, base rates, sources.' },
     settings: { t: 'Settings', i: 'settings', d: 'Theme, start date, capital tier, study time, install as an app, export and reset.' },
     about: { t: 'About', i: 'about', d: 'Education-only notice, data sources, licences and privacy.' },
+    rewards: { t: 'Rewards', i: 'medal', d: 'XP, levels and badges for lessons, quizzes and journaling. Never for trades or profits.' },
     'new': { t: 'What\u2019s new', i: 'tag', d: 'Changes to the site, newest first.' },
     sitemap: { t: 'Site map', i: 'map', d: 'Every page and section on one screen.' }
   };
@@ -253,7 +334,7 @@
     { id: 'practice', label: 'Practice', icon: 'sim', home: 'sim', items: ['sim', 'tools', 'journal'] },
     { id: 'library', label: 'Library', icon: 'library', home: 'library', items: ['library'] },
     { id: 'research', label: 'Research', icon: 'research', home: 'research', items: ['research'] },
-    { id: 'more', label: 'More', icon: 'more', home: 'sitemap', items: ['settings', 'about', 'new', 'sitemap'] }
+    { id: 'more', label: 'More', icon: 'more', home: 'sitemap', items: ['rewards', 'settings', 'about', 'new', 'sitemap'] }
   ];
   App.PAGES = PAGES; App.GROUPS = GROUPS;
 
@@ -300,6 +381,14 @@
     return '<ul class="plain wbars">' + c.weeks.map(function (w) {
       var ds = c.days.filter(function (d) { return d.week === w.n; }), dn = ds.filter(function (d) { return isDone(d.day); }).length, first = ds[0];
       return '<li class="wrow"><a href="#/course/' + (first ? first.day : '') + '" class="nowrap">Week <span class="num">' + w.n + '</span></a><span class="wbar" role="progressbar" aria-label="Week ' + w.n + ' lessons done" aria-valuemin="0" aria-valuemax="' + ds.length + '" aria-valuenow="' + dn + '"><span style="width:' + (ds.length ? Math.round(dn / ds.length * 100) : 0) + '%"></span></span><span class="num small r">' + dn + '/' + ds.length + '</span></li>';
+    }).join('') + '</ul>';
+  }
+
+  function weekTiles(c, cur) {
+    return '<ul class="wtiles">' + c.weeks.map(function (w) {
+      var ds = c.days.filter(function (d) { return d.week === w.n; }), dn = ds.filter(function (d) { return isDone(d.day); }).length, first = ds[0], full = ds.length && dn === ds.length, isCur = ds.some(function (d) { return d.day === cur; });
+      return '<li><a class="wtile wc' + wcol(w.n) + (full ? ' full' : '') + (isCur ? ' cur' : '') + '" href="#/course/' + (first ? first.day : '') + '"' + (isCur ? ' aria-current="step"' : '') + '><span class="wtop"><span class="wn num">W' + esc(w.n) + '</span>' + (full ? '<span class="wok">' + icon('medal') + ' Badge</span>' : isCur ? '<span class="wok cur">This week</span>' : '') + '</span><span class="wt">' + esc(w.title || '') + '</span>' +
+        '<span class="wbar" role="progressbar" aria-label="Week ' + w.n + ' lessons done" aria-valuemin="0" aria-valuemax="' + ds.length + '" aria-valuenow="' + dn + '"><span style="width:' + (ds.length ? Math.round(dn / ds.length * 100) : 0) + '%"></span></span><span class="num small muted">' + dn + ' of ' + ds.length + ' days</span></a></li>';
     }).join('') + '</ul>';
   }
 
@@ -355,20 +444,21 @@
     else if (!total) hero = '<section class="panel hero">' + empty('Course lessons: ' + c.status) + '</section>';
     else {
       var why = behind ? 'Catch up first: the earliest lesson not marked done.' : lesson && !isDone(lesson.day) ? 'Today\u2019s lesson.' : lesson ? 'Today is done. Start the next lesson early or practise in the simulator.' : n > total ? 'The 60 days are over. Review any day from the course map.' : 'Your course starts on ' + sd + '.';
-      hero = '<section class="panel hero"><span class="label">Next step</span>' + (nextDay ? '<h2>Day <span class="num">' + nextDay.day + '</span>: ' + esc(nextDay.title) + '</h2><p>' + esc(nextDay.goal || '') + '</p><p class="small muted">' + esc(why) + (nextDay.minutes ? ' About ' + nextDay.minutes + ' min.' : '') + '</p>' +
+      var pv = nextDay && Array.isArray(nextDay.visuals) ? nextDay.visuals.filter(function (v) { return /^[a-z0-9-]{1,40}$/.test(v); })[0] : '';
+      hero = '<section class="panel hero' + (nextDay ? ' wc' + wcol(nextDay.week) : '') + (pv ? ' has-prev' : '') + '"><div class="htext"><span class="label">Next step' + (nextDay && nextDay.week ? ' \u00B7 Week <span class="num">' + esc(nextDay.week) + '</span>' : '') + '</span>' + (nextDay ? '<h2>Day <span class="num">' + nextDay.day + '</span>: ' + esc(nextDay.title) + '</h2><p>' + esc(nextDay.goal || '') + '</p><p class="small muted">' + esc(why) + (nextDay.minutes ? ' About ' + nextDay.minutes + ' min.' : '') + '</p>' +
         '<div class="row"><a class="btn primary" id="nextBtn" href="#/course/' + nextDay.day + '">' + icon('play') + ' Open Day ' + nextDay.day + '</a><a class="btn" href="#/course">' + icon('course') + ' Course map</a></div>' :
-        '<h2>All lessons done</h2><p>' + esc(why) + '</p><a class="btn primary" href="#/sim">' + icon('sim') + ' Open the simulator</a>') + '</section>';
+        '<h2>All lessons done</h2><p>' + esc(why) + '</p><a class="btn primary" href="#/sim">' + icon('sim') + ' Open the simulator</a>') + '</div>' + (pv ? '<div class="hprev" aria-label="Preview: the first visual of Day ' + nextDay.day + '" role="group">' + visualSlots([pv]) + '</div>' : '') + '</section>';
     }
     var html = head('Today', sub) + '<div class="dash">' + hero +
       '<section class="panel kcard"><span class="label">Progress</span><div class="kline"><span class="kval num">' + done + ' <span class="kof">of ' + (total || 60) + '</span></span>' + ringSm(done, total || 60) + '</div><span class="small muted">days marked done</span></section>' +
       '<section class="panel kcard"><span class="label">Streak</span><span class="kval num">' + sk + ' <span class="kof">day' + (sk === 1 ? '' : 's') + '</span></span><span class="small muted">in a row with a lesson done</span></section>' +
-      '<section class="panel kcard"><span class="label">Course day</span><span class="kval num">' + (sd && n >= 1 ? Math.min(n, total || n) : '\u2013') + ' <span class="kof">of ' + (total || 60) + '</span></span><span class="small muted">' + (sd ? 'counted from ' + esc(sd) : 'set a start date first') + '</span></section></div>';
+      '<section class="panel kcard"><span class="label">Course day</span><span class="kval num">' + (sd && n >= 1 ? Math.min(n, total || n) : '\u2013') + ' <span class="kof">of ' + (total || 60) + '</span></span><span class="small muted">' + (sd ? 'counted from ' + esc(sd) : 'set a start date first') + '</span></section></div>' + rewardsPanel();
     if (total) {
       var wk = (lesson || nextDay || c.days[c.days.length - 1]).week, wi = c.weeks.filter(function (w) { return w.n === wk; })[0] || {};
       html += '<section class="panel"><div class="shead"><h2>' + icon('course') + '<span>This week: Week <span class="num">' + esc(wk) + '</span>' + (wi.title ? ', ' + esc(wi.title) : '') + '</span></h2><a class="small" href="#/course">All weeks</a></div><div class="lcards">' +
         c.days.filter(function (d) { return d.week === wk; }).map(function (d) { return lessonCard(d, n); }).join('') + '</div></section>' +
         '<div class="cols2 fit"><section class="panel"><div class="shead"><h2>' + icon('today') + ' 60-day calendar</h2><span class="small muted">Select a day to open it</span></div>' + calendar(c, n) + '</section>' +
-        '<div>' + icsPanel() + '<section class="panel"><div class="shead"><h2>' + icon('check') + ' Progress by week</h2></div>' + weekBars(c) + '</section></div></div>';
+        '<div>' + icsPanel() + '<section class="panel"><div class="shead"><h2>' + icon('check') + ' Progress by week</h2></div>' + weekTiles(c, n) + '</section></div></div>';
     }
     html += '<section class="panel"><div class="shead"><h2>' + icon('guide') + ' Quick answers</h2></div><ul class="plain qlinks">' +
       [['guide/prop-firms', 'Prop firms: published pass and payout rates'], ['guide/the-plan', 'Your plan: the exact monthly rules'], ['guide/costs-and-venues', 'Costs and fees by venue'], ['guide/start-checklist', 'Start checklist before real money']]
@@ -377,6 +467,20 @@
     el.innerHTML = html;
     if ($('#sdForm')) $('#sdForm').onsubmit = function (e) { e.preventDefault(); store.settings.startDate = $('#sdIn').value; save(); App.route(); };
     bindIcs(c);
+    if ($('.hprev', el)) renderVisuals($('.hprev', el), { day: nextDay ? nextDay.day : 1, preview: true });
+  };
+
+  P.rewards = function (el) {
+    var x = xpInfo(), s = syncBadges(), on = s.all.filter(function (b) { return b.on; }).length; if (s.fresh.length) save();
+    var row = function (a, b, c2) { return '<tr><td>' + a + '</td><td class="r num">' + b + '</td><td class="r num">' + num(c2, 0) + '</td></tr>'; };
+    el.innerHTML = head('Rewards', esc(REWARD_NOTE)) +
+      '<div class="cols2 fit"><section class="panel"><h2>' + icon('medal') + ' Level and XP</h2><div class="rw">' + levelRing(x) + '<div class="rwinfo"><p class="xpline"><span class="xpv num">' + num(x.xp, 0) + ' XP</span> <span class="small muted">Level <span class="num">' + x.level + '</span> \u00B7 next level at <span class="num">' + num(x.next, 0) + '</span> XP</span></p>' + xpBar(x) + '<p class="small muted">A new level every <span class="num">500</span> XP.</p></div></div>' +
+      '<table class="tbl"><caption class="sr">Where your XP comes from</caption><thead><tr><th scope="col">Earned for</th><th scope="col" class="r">XP each</th><th scope="col" class="r">Your XP</th></tr></thead><tbody>' +
+      row('A day marked done', '+100', x.parts.day) + row('The first time a day\u2019s quiz is all correct', '+50', x.parts.quiz) + row('The first journal entry of a calendar day', '+20', x.parts.journal) + '</tbody></table></section>' +
+      '<section class="panel prose"><h2>' + icon('about') + ' What earns nothing</h2><p>Trades, the number of trades, profits and simulator results earn no XP and no badges. Regulators have criticised game-like features in trading apps (for example the US SEC\u2019s 2021 request for comment on digital engagement practices), and Barber and Odean (2000, Journal of Finance) found that the households that traded most earned the lowest net returns.</p><p>Undoing a day removes its <span class="num">100</span> XP. Quiz and journal XP count once per day. Everything stays in this browser; Settings can export it.</p></section></div>' +
+      '<section class="panel"><div class="shead"><h2>' + icon('medal') + ' Badges</h2><span class="small muted"><span class="num">' + on + '</span> of <span class="num">' + s.all.length + '</span> earned</span></div><ul class="bgrid">' + s.all.map(function (b) {
+        return '<li class="bcard' + (b.on ? ' on' : '') + '">' + medal(b, true) + '<span class="bt"><strong>' + esc(b.name) + '</strong><span class="small muted">' + esc(b.on ? 'Earned ' + b.at : b.need) + '</span><span class="small num">' + b.have + ' of ' + b.of + '</span></span></li>';
+      }).join('') + '</ul></section>';
   };
 
   P.course = function (el, args) {
@@ -386,10 +490,10 @@
     if (!n) {
       var weeks = c.weeks.length ? c.weeks : [{ n: 1, title: 'All lessons', summary: '' }], dAll = c.days.filter(function (d) { return isDone(d.day); }).length;
       el.innerHTML = head('Course', '<span class="num">' + c.days.length + '</span> lessons in <span class="num">' + weeks.length + '</span> weeks, about an hour each. Done: <span class="num">' + dAll + '</span> of <span class="num">' + c.days.length + '</span>.') +
-        '<div class="weekmap">' + weeks.map(function (w) {
+        weekTiles(c, cur) + '<div class="weekmap">' + weeks.map(function (w) {
           var ds = c.days.filter(function (d) { return c.weeks.length ? d.week === w.n : true; }), dn = ds.filter(function (d) { return isDone(d.day); }).length;
           var isCur = ds.some(function (d) { return d.day === cur; });
-          return '<section class="panel week' + (isCur ? ' current' : '') + '" aria-labelledby="wk' + w.n + '"><div class="shead"><h2 id="wk' + w.n + '"><span class="wnum num">' + esc(w.n) + '</span>' + esc(w.title) + '</h2><span class="num small">' + dn + '/' + ds.length + '</span></div>' +
+          return '<section class="panel week wc' + wcol(w.n) + (isCur ? ' current' : '') + '" aria-labelledby="wk' + w.n + '"><div class="shead"><h2 id="wk' + w.n + '"><span class="wnum num">' + esc(w.n) + '</span>' + esc(w.title) + '</h2><span class="num small">' + dn + '/' + ds.length + '</span></div>' +
             '<span class="bar" role="progressbar" aria-label="Week ' + w.n + ' lessons done" aria-valuemin="0" aria-valuemax="' + ds.length + '" aria-valuenow="' + dn + '"><span style="width:' + (ds.length ? Math.round(dn / ds.length * 100) : 0) + '%"></span></span>' +
             (w.summary ? '<p class="small muted">' + esc(w.summary) + '</p>' : '') +
             '<div class="lcards">' + ds.map(function (d) { return lessonCard(d, cur); }).join('') + '</div></section>';
@@ -416,7 +520,7 @@
     var rep = reportHref('course');
     side += '<section class="panel finish"><h2>Finish</h2><button class="btn ' + (isDone(n) ? '' : 'primary') + ' wide" id="doneBtn" type="button" aria-pressed="' + isDone(n) + '">' + icon('check') + (isDone(n) ? ' Done (undo)' : ' Mark day done') + '</button>' +
       (rep ? '<p class="small"><a href="' + esc(rep) + '" target="_blank" rel="noopener noreferrer">' + icon('flag') + ' Report a mistake on this page<span class="sr"> (opens in a new tab)</span></a></p>' : '') + '</section>';
-    el.innerHTML = '<nav class="crumbs" aria-label="Breadcrumb"><a href="#/course">Course</a> / Week ' + esc(d.week) + (wk.title ? ': ' + esc(wk.title) : '') + ' / Day ' + d.day + '</nav>' +
+    el.innerHTML = '<div class="dayband wc' + wcol(d.week) + '"><span class="wlab">Week <span class="num">' + esc(d.week) + '</span>' + (wk.title ? ' \u00B7 ' + esc(wk.title) : '') + '</span><span class="wlab2 small num">Day ' + d.day + ' of ' + c.days.length + '</span></div><nav class="crumbs" aria-label="Breadcrumb"><a href="#/course">Course</a> / Week ' + esc(d.week) + (wk.title ? ': ' + esc(wk.title) : '') + ' / Day ' + d.day + '</nav>' +
       head('Day ' + d.day + ': ' + d.title, esc(d.goal || '') + (d.minutes ? ' \u00B7 about <span class="num">' + d.minutes + '</span> min' : '') + (isDone(n) ? ' \u00B7 <span class="chip up">' + icon('check') + ' Done</span>' : '')) +
       '<div class="daygrid"><div class="dmain">' + (mainCol || empty('No reading for this day in this build.')) + '</div><aside class="dside" aria-label="Watch, practise and quiz">' + side + '</aside></div>' +
       '<nav class="pager" aria-label="Lessons">' + (prev ? '<a class="btn" href="#/course/' + prev.day + '">' + icon('left') + ' Day ' + prev.day + '</a>' : '<span></span>') + '<a class="btn" href="#/course">' + icon('course') + ' Course map</a>' + (next ? '<a class="btn" href="#/course/' + next.day + '">Day ' + next.day + ' ' + icon('right') + '</a>' : '<span></span>') + '</nav>';
@@ -428,9 +532,24 @@
     }
     $$('.quiz', el).forEach(function (fs) {
       feedback(fs);
-      fs.addEventListener('change', function () { var qi = +fs.getAttribute('data-q'); store.quiz[n] = store.quiz[n] || {}; store.quiz[n][qi] = +$('input:checked', fs).value; save(); feedback(fs); });
+      fs.addEventListener('change', function () { var qi = +fs.getAttribute('data-q'); store.quiz[n] = store.quiz[n] || {}; store.quiz[n][qi] = +$('input:checked', fs).value; save(); feedback(fs);
+        var sv = store.quiz[n], r = rw();
+        if (!r.aced[n] && d.quiz.every(function (q, i) { return sv[i] === q.answer; })) {
+          var before = xpInfo(); r.aced[n] = today(); var sb = syncBadges(); save(); var x = xpInfo(), left = 10 - Object.keys(r.aced).length, parts = ['+' + XP.quiz + ' XP', 'Day ' + n + ' quiz all correct'];
+          if (sb.fresh.length) parts.push(badgeMsg(sb.fresh)); else if (left > 0) parts.push(left + ' perfect quiz' + (left === 1 ? '' : 'zes') + ' to the 10-quiz badge');
+          if (x.level > before.level) parts.push('Level ' + x.level + ' reached');
+          celebrate(parts.join(' \u00B7 '));
+        }
+      });
     });
-    $('#doneBtn').onclick = function () { markDone(n, !isDone(n)); say(isDone(n) ? 'Day ' + n + ' marked done.' : 'Day ' + n + ' marked not done.'); App.route(); };
+    $('#doneBtn').onclick = function () {
+      var was = isDone(n), before = xpInfo(); markDone(n, !was); var sb = syncBadges(); save();
+      if (was) { say('Day ' + n + ' marked not done.'); App.route(); return; }
+      var x = xpInfo(), wb = sb.all.filter(function (b) { return b.id === 'week' + d.week; })[0], parts = ['+' + XP.day + ' XP', 'Day ' + n + ' done'];
+      if (sb.fresh.length) parts.push(badgeMsg(sb.fresh)); else if (wb && !wb.on) { var left = wb.of - wb.have; parts.push(left + ' day' + (left === 1 ? '' : 's') + ' to the Week ' + d.week + ' badge'); }
+      if (x.level > before.level) parts.push('Level ' + x.level + ' reached');
+      App.route(); celebrate(parts.join(' \u00B7 '));
+    };
     renderVisuals(el, { day: n });
   };
 
@@ -509,7 +628,7 @@
       '<label>Read depth <select id="ld"><option value="">All</option><option value="full">Full transcript read</option><option value="partial">Partly read</option><option value="none">Not recorded</option></select></label>' + (Object.keys(uniq('verdict')).length ? sel('lv', 'Verdict', uniq('verdict')) : '') +
       '<label class="topicsel">Topic <select id="ltopic"><option value="">All (' + L.length + ')</option>' + TK.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + ' (' + T[t] + ')</option>'; }).join('') + '</select></label></div>' +
       '<div class="chips" role="group" aria-label="Topic"><button type="button" class="tchip" data-t="" aria-pressed="true">All <span class="num">' + L.length + '</span></button>' +
-      TK.map(function (t) { return '<button type="button" class="tchip" data-t="' + esc(t) + '" aria-pressed="false">' + esc(t) + ' <span class="num">' + T[t] + '</span></button>'; }).join('') + '</div>' +
+      TK.map(function (t) { return '<button type="button" class="tchip wc' + (TK.indexOf(t) % 9 + 1) + '" data-t="' + esc(t) + '" aria-pressed="false">' + esc(t) + ' <span class="num">' + T[t] + '</span></button>'; }).join('') + '</div>' +
       '<p id="lcount" class="small muted" aria-live="polite"></p><div id="lres"></div><dialog id="ldlg" class="drawer" aria-labelledby="ldT"></dialog>';
     function len(m) { return m == null ? 'u' : m < 15 ? 'a' : m < 45 ? 'b' : m <= 90 ? 'c' : 'd'; }
     function depth(x) { var d = String(x.readDepth || '').toLowerCase(); return d === 'full' ? 'full' : d === 'partial' ? 'partial' : 'none'; }
@@ -518,7 +637,7 @@
       var id = ytId(x), seg = segment(x);
       var meta = ['Tier ' + (x.tier || 'unknown'), x.topic, depth(x) !== 'none' ? 'Read: ' + depth(x) : '', x.minutes ? x.minutes + ' min' : '', id ? '' : host(x.link)].filter(Boolean).join(' \u00B7 ');
       return '<li><button type="button" class="vcard" data-id="' + esc(x.id) + '">' + (id ? '<span class="lthumb yt"><img src="' + thumb(id) + '" alt="" loading="lazy" width="120" height="68"></span>' : '') +
-        '<span class="lbody"><strong class="vt">' + esc(x.title) + '</strong><span class="small muted">' + esc(x.speaker || 'unknown') + '</span><span class="lmeta">' + esc(meta) + '</span>' +
+        '<span class="lbody"><strong class="vt">' + esc(x.title) + '</strong><span class="small muted">' + esc(x.speaker || 'unknown') + '</span>' + (x.topic ? '<span class="topic wc' + (TK.indexOf(x.topic) % 9 + 1) + '">' + esc(x.topic) + '</span>' : '') + '<span class="lmeta">' + esc(meta) + '</span>' +
         '<span class="lfoot' + (seg ? ' num' : '') + '">' + esc(seg || (id ? 'Watch and read the summary' : 'Read the summary')) + ' \u203A</span></span></button></li>';
     }
     function open(x) {
@@ -673,7 +792,9 @@
       var t = { id: editId || ('j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)) };
       JF.forEach(function (f) { t[f[0]] = $('#j_' + f[0]).value; });
       if (editId) store.journal = J.map(function (x) { return x.id === editId ? t : x; }); else store.journal.push(t);
-      save(); say(editId ? 'Entry saved.' : 'Entry added.'); location.hash = '#/journal'; if (!editId) App.route();
+      var jx = !editId && !rw().jdays[today()], jm = 'Entry added.';
+      if (jx) { rw().jdays[today()] = 1; var sj = syncBadges(); jm = 'Entry added. +' + XP.journal + ' XP \u00B7 first journal entry today' + (sj.fresh.length ? ' \u00B7 ' + badgeMsg(sj.fresh) : ''); }
+      save(); say(editId ? 'Entry saved.' : jm, jx ? 'reward' : ''); location.hash = '#/journal'; if (!editId) App.route();
     };
     $$('[data-del]', el).forEach(function (b) { b.onclick = function () { if (!confirm('Delete this journal entry?')) return; store.journal = store.journal.filter(function (x) { return x.id !== b.getAttribute('data-del'); }); save(); say('Entry deleted.'); App.route(); }; });
     $('#jexp').onclick = function () {
@@ -748,7 +869,7 @@
   /* ---- router ---- */
   var cleanups = [];
   App.onLeave = function (f) { cleanups.push(f); };
-  var NEEDS = { today: ['course_index'], course: ['course_index'], guide: ['guide', 'market', 'strategies'], library: ['library'], glossary: ['glossary'], research: ['research'], 'new': ['changelog'], sitemap: ['course_index', 'guide', 'research'], settings: ['course_index'] };
+  var NEEDS = { rewards: ['course_index'], journal: ['course_index'], today: ['course_index'], course: ['course_index'], guide: ['guide', 'market', 'strategies'], library: ['library'], glossary: ['glossary'], research: ['research'], 'new': ['changelog'], sitemap: ['course_index', 'guide', 'research'], settings: ['course_index'] };
   /* simulator code loads only when a page needs it, in order */
   var SCRIPTS = { sim: ['js/engine.js', 'js/chart.js', 'js/sim.js'], tools: ['js/engine.js'] };
   function loadSeq(list, cb) { var i = 0; (function nx(err) { if (err) return cb([err.message]); if (i >= list.length) return cb(null); App.loadScript(list[i++], nx); })(); }

@@ -1,6 +1,15 @@
 /* What's new. Newest first. */
 window.CHANGELOG = [
  {
+  "date": "2027-01-01",
+  "items": [
+   "New look: teal and gold colours, a colour for each course week, week tiles with progress, and a preview of each lesson's main diagram on Today.",
+   "Rewards for learning: XP for finished lessons, aced quizzes and journal entries, a new level every 500 XP, 15 badges and a short celebration (just a message if you turn off motion). Rewards are never given for trades or profits.",
+   "New guide section: The playbook, the plan step by step, with what to expect, the monthly routine in Dubai time, worked examples at $2k, $10k and $50k, risk rules and what not to do.",
+   "Fixes: rebalancing is described as the first trading day after month-end; CNDX fractional shares confirmed on days 25 and 59."
+  ]
+ },
+ {
   "date": "2026-12-31",
   "items": [
    "Offline copy repairs itself: if another app on this website clears the saved files, the next visit with a connection downloads them again.",
