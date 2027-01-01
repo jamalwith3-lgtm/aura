@@ -1,0 +1,52 @@
+name: Reminders
+
+# Sends the 8:00 AM and 9:00 PM (UTC+4) reminders to the phone set up in the app.
+# Scheduled runs often start late, so each run starts about 20 minutes early and waits.
+on:
+  schedule:
+    - cron: '37 3 * * *'
+    - cron: '37 16 * * *'
+  workflow_dispatch:
+    inputs:
+      which:
+        description: Which reminder to send now
+        type: choice
+        options: [morning, evening]
+        default: morning
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: reminders
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/reminders
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Send the reminder
+        env:
+          AURA_PUSH: ${{ secrets.AURA_PUSH }}
+          TRIGGER: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          WHICH: ${{ inputs.which }}
+          REPO: ${{ github.repository }}
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund --loglevel=error web-push@3.6.7
+          node .github/reminders/send.js
+      # GitHub pauses scheduled jobs after 60 days without repo activity. This keeps it switched on.
+      - name: Keep the daily schedule on
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh api -X PUT "repos/$REPO/actions/workflows/reminders.yml/enable" --silent
