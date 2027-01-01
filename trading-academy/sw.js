@@ -1,7 +1,7 @@
 /* Offline cache for the static site. Videos, thumbnails and other sites always go to the network.
    Registered by js/app.js only when the site is served over http(s), never from file://. */
-var CACHE = 'ta-2026-12-31c';
-var CORE = ['./', 'index.html', 'css/app.css', 'css/sim.css', 'js/app.js', 'js/search.js', 'content/config.js', 'data/manifest.js', 'content/course_index.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+var CACHE = 'ta-2027-01-01a';
+var CORE = ['./', 'index.html', 'css/app.css', 'css/sim.css', 'js/app.js', 'js/search.js', 'content/config.js', 'content/key_numbers.js', 'data/manifest.js', 'content/course_index.js', 'js/learn.js', 'css/learn.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 /* The public build (build_public.sh) writes precache.js: every page, script, style and shipped dataset, plus a content hash.
    With it the whole site works offline after the first visit (videos and thumbnails excepted). The dev copy has no list. */
 try { importScripts('precache.js'); } catch (err) { /* no precache list: cache the core files, the rest on first use */ }

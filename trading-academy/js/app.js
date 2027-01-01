@@ -4,7 +4,14 @@
   var App = window.App = window.App || {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* {{KEY.name}} placeholders: content/key_numbers.js sets window.KEY; a missing field renders as "unknown" */
+  function fillKeys(s, html) {
+    s = String(s == null ? '' : s);
+    if (s.indexOf('{{') < 0) return s;
+    var K = window.KEY || {};
+    return s.replace(/\{\{\s*KEY\.([A-Za-z0-9_]+)\s*\}\}/g, function (m, k) { var v = K[k]; v = v == null || typeof v === 'object' ? 'unknown' : String(v); return html ? v.replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }) : v; });
+  }
+  function esc(s) { return fillKeys(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   App.$ = $; App.$$ = $$; App.esc = esc;
 
   /* ---- icons (one set: 24 viewBox, stroke 1.75, currentColor) ---- */
@@ -47,7 +54,7 @@
 
   /* ---- store (localStorage) ---- */
   var KEY = 'tradingAcademy.v1';
-  function defaults() { return { settings: { theme: 'system', startDate: '', capital: 10000, sim: {} }, progress: {}, quiz: {}, activity: [], journal: [], rewards: { aced: {}, jdays: {}, badges: {} } }; }
+  function defaults() { return { settings: { theme: 'system', startDate: '', capital: 10000, sim: {}, session: 30, sound: false, hardQuiz: false }, progress: {}, quiz: {}, activity: [], journal: [], rewards: { aced: {}, jdays: {}, badges: {}, cards: {}, boss: {}, exam: {}, reviews: {} }, cards: {}, sess: {}, mins: {}, teach: {}, lastQuiz: [], timer: null }; }
   function load() {
     var d = defaults();
     try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') { for (var k in d) if (s[k] != null) d[k] = s[k]; d.settings = Object.assign(defaults().settings, s.settings || {}); } } catch (e) { /* private mode or blocked */ }
@@ -79,7 +86,7 @@
 
   /* ---- safe HTML for content strings ---- */
   function safeHTML(html) {
-    var t = document.createElement('template'); t.innerHTML = String(html || '');
+    var t = document.createElement('template'); t.innerHTML = fillKeys(html || '', true);
     $$('script,style,iframe,object,embed,link,meta,form', t.content).forEach(function (n) { n.remove(); });
     $$('*', t.content).forEach(function (n) {
       Array.prototype.slice.call(n.attributes).forEach(function (a) {
@@ -88,9 +95,14 @@
       });
       if (n.tagName === 'A' && /^https?:/i.test(n.getAttribute('href') || '')) { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer'); }
     });
+    /* content tables scroll sideways inside a .tablewrap on phones (markScrollers makes the wrapper focusable when it scrolls) */
+    $$('table', t.content).forEach(function (tb) {
+      var p = tb.parentNode; if (!p || (p.classList && p.classList.contains('tablewrap'))) return;
+      var w = document.createElement('div'); w.className = 'tablewrap'; p.insertBefore(w, tb); w.appendChild(tb);
+    });
     return t.innerHTML;
   }
-  App.safeHTML = safeHTML;
+  App.safeHTML = safeHTML; App.fillKeys = fillKeys;
 
   /* ---- lazy script loader (works from file://) ---- */
   var loading = {};
@@ -219,12 +231,26 @@
   }
   function weekOfDay(n) { var ix = window.COURSE_INDEX || {}, d = (ix.days || []).filter(function (x) { return x.day === n; })[0]; return d ? d.week : null; }
   function isDone(n) { return !!(store.progress[n] && store.progress[n].done); }
-  function streak() {
+  function streakInfo() {
     var set = {}; (store.activity || []).forEach(function (d) { set[d] = 1; });
     var d = new Date(), s = 0, key = function (x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
     if (!set[key(d)]) d.setDate(d.getDate() - 1);
-    while (set[key(d)]) { s++; d.setDate(d.getDate() - 1); }
-    return s;
+    var used = 0, earned = freezesEarned();
+    for (var g = 0; g < 5000; g++) {
+      if (set[key(d)]) { s++; d.setDate(d.getDate() - 1); continue; }
+      var y = new Date(d.getTime()); y.setDate(y.getDate() - 1);
+      if (used < earned && set[key(y)]) { used++; d = y; continue; }
+      break;
+    }
+    return { days: s, used: used, earned: earned, left: Math.max(0, earned - used) };
+  }
+  function streak() { return streakInfo().days; }
+  function weekKey(ds) { var t = Date.parse(ds + 'T12:00:00Z'); if (isNaN(t)) return ''; var dow = (new Date(t).getUTCDay() + 6) % 7; return new Date(t - dow * 864e5).toISOString().slice(0, 10); }
+  /* one streak freeze per calendar week (Monday to Sunday) with 5 or more days that had a lesson marked done; each freeze covers one missed day */
+  function freezesEarned() {
+    var seen = {}, wk = {};
+    (store.activity || []).forEach(function (x) { if (!/^\d{4}-\d\d-\d\d$/.test(x) || seen[x]) return; seen[x] = 1; var k = weekKey(x); wk[k] = (wk[k] || 0) + 1; });
+    return Object.keys(wk).filter(function (k) { return wk[k] >= 5; }).length;
   }
   function markDone(n, done) {
     if (done) { store.progress[n] = { done: true, at: today() }; if (store.activity.indexOf(today()) < 0) store.activity.push(today()); }
@@ -233,12 +259,12 @@
   }
 
   /* ---- rewards for learning only: XP, levels, badges. Never for trades, trade counts or profits. ---- */
-  var XP = { day: 100, quiz: 50, journal: 20 }, LEVEL_XP = 500;
+  var XP = { day: 100, quiz: 50, journal: 20, cards: 10, boss: 100, exam: 300, review: 30 }, LEVEL_XP = 500;
   var REWARD_NOTE = 'Rewards are for learning and discipline, never for trades or profits.';
   function wcol(n) { n = parseInt(n, 10); return n > 0 ? ((n - 1) % 9) + 1 : 1; }
   function rw() {
     var r = store.rewards && typeof store.rewards === 'object' && !Array.isArray(store.rewards) ? store.rewards : (store.rewards = {});
-    ['aced', 'jdays', 'badges'].forEach(function (k) { if (!r[k] || typeof r[k] !== 'object' || Array.isArray(r[k])) r[k] = {}; });
+    ['aced', 'jdays', 'badges', 'cards', 'boss', 'exam', 'reviews'].forEach(function (k) { if (!r[k] || typeof r[k] !== 'object' || Array.isArray(r[k])) r[k] = {}; });
     return r;
   }
   function bestStreak() {
@@ -248,8 +274,10 @@
   }
   function doneCount() { return Object.keys(store.progress || {}).filter(function (k) { return store.progress[k] && store.progress[k].done; }).length; }
   function xpInfo() {
-    var r = rw(), p = { day: doneCount() * XP.day, quiz: Object.keys(r.aced).length * XP.quiz, journal: Object.keys(r.jdays).length * XP.journal };
-    var xp = p.day + p.quiz + p.journal, lv = Math.floor(xp / LEVEL_XP) + 1;
+    var r = rw(), p = { day: doneCount() * XP.day, quiz: Object.keys(r.aced).length * XP.quiz, journal: Object.keys(r.jdays).length * XP.journal,
+      cards: Object.keys(r.cards).filter(function (k) { return +r.cards[k] >= 5; }).length * XP.cards, boss: Object.keys(r.boss).filter(function (k) { return r.boss[k] && r.boss[k].passed; }).length * XP.boss,
+      exam: r.exam.passed ? XP.exam : 0, review: Object.keys(r.reviews).length * XP.review };
+    var xp = p.day + p.quiz + p.journal + p.cards + p.boss + p.exam + p.review, lv = Math.floor(xp / LEVEL_XP) + 1;
     return { xp: xp, parts: p, level: lv, base: (lv - 1) * LEVEL_XP, next: lv * LEVEL_XP, frac: (xp - (lv - 1) * LEVEL_XP) / LEVEL_XP };
   }
   function badgeDefs() {
@@ -297,7 +325,16 @@
     b.innerHTML = h; document.body.appendChild(b); setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 1300);
     return true;
   }
-  function celebrate(msg) { var moved = burst(); say(msg, 'reward'); return moved; }
+  /* optional sound (Settings, off by default): two soft notes */
+  function chime() {
+    if (!store.settings.sound) return;
+    try {
+      var A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      var a = chime.ctx || (chime.ctx = new A()), t = a.currentTime;
+      [660, 880].forEach(function (f, i) { var o = a.createOscillator(), g = a.createGain(), t0 = t + i * 0.13; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.06, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + 0.3); });
+    } catch (e) { /* sound is optional */ }
+  }
+  function celebrate(msg) { var moved = burst(); chime(); say(msg, 'reward'); return moved; }
   function badgeMsg(fresh) { return fresh.map(function (b) { return b.name + ' badge earned'; }).join(' \u00B7 '); }
   function rewardsPanel() {
     var x = xpInfo(), s = syncBadges(), nb = nextBadge(s.all);
@@ -325,12 +362,16 @@
     research: { t: 'Research', i: 'research', d: 'Findings behind the course: backtests, base rates, sources.' },
     settings: { t: 'Settings', i: 'settings', d: 'Theme, start date, capital tier, study time, install as an app, export and reset.' },
     about: { t: 'About', i: 'about', d: 'Education-only notice, data sources, licences and privacy.' },
+    review: { t: 'Review cards', i: 'check', d: 'Short question cards on a spaced schedule: 1, 2, 4, 8 and 16 days.' },
+    progress: { t: 'Progress', i: 'medal', d: 'XP and minutes per week, mastery by topic, quests, badges and best streak.' },
+    boss: { t: 'Weekly quiz', i: 'check', d: 'Ten questions drawn from one week of lessons.' },
+    exam: { t: 'Final exam', i: 'check', d: 'The Day 60 quiz plus 20 questions from all weeks, with a printable certificate.' },
     rewards: { t: 'Rewards', i: 'medal', d: 'XP, levels and badges for lessons, quizzes and journaling. Never for trades or profits.' },
     'new': { t: 'What\u2019s new', i: 'tag', d: 'Changes to the site, newest first.' },
     sitemap: { t: 'Site map', i: 'map', d: 'Every page and section on one screen.' }
   };
   var GROUPS = [
-    { id: 'learn', label: 'Learn', icon: 'course', home: 'today', items: ['today', 'course', 'guide', 'glossary'] },
+    { id: 'learn', label: 'Learn', icon: 'course', home: 'today', items: ['today', 'course', 'review', 'progress', 'guide', 'glossary'] },
     { id: 'practice', label: 'Practice', icon: 'sim', home: 'sim', items: ['sim', 'tools', 'journal'] },
     { id: 'library', label: 'Library', icon: 'library', home: 'library', items: ['library'] },
     { id: 'research', label: 'Research', icon: 'research', home: 'research', items: ['research'] },
@@ -395,14 +436,14 @@
   /* ---- .ics: 60 daily study events in Asia/Dubai time (UTC+4 all year, no daylight saving) ---- */
   function icsText(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
   function icsFold(l) { var out = [l.slice(0, 73)]; l = l.slice(73); while (l.length) { out.push(' ' + l.slice(0, 72)); l = l.slice(72); } return out.join('\r\n'); }
-  function buildICS(sd, hhmm, days) {
+  function buildICS(sd, hhmm, days, len) {
     var p2 = function (x) { return String(x).padStart(2, '0'); }, m = /^(\d{2}):(\d{2})$/.exec(hhmm || '') || [0, '16', '00'];
     var h = +m[1], mi = +m[2], stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z'), base = Date.parse(sd + 'T00:00:00Z');
     var f = function (t) { return t.getUTCFullYear() + p2(t.getUTCMonth() + 1) + p2(t.getUTCDate()) + 'T' + p2(t.getUTCHours()) + p2(t.getUTCMinutes()) + '00'; };
     var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Trading Academy//Study plan//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Trading Academy', 'X-WR-TIMEZONE:Asia/Dubai',
       'BEGIN:VTIMEZONE', 'TZID:Asia/Dubai', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0400', 'TZOFFSETTO:+0400', 'TZNAME:+04', 'END:STANDARD', 'END:VTIMEZONE'];
     for (var i = 0; i < 60; i++) {
-      var d = days[i] || { day: i + 1 }, mins = Math.max(15, Math.min(180, +d.minutes || 60));
+      var d = days[i] || { day: i + 1 }, mins = Math.max(15, Math.min(180, +len || +d.minutes || 60));
       var t0 = new Date(base + i * 864e5 + (h * 60 + mi) * 6e4), t1 = new Date(t0.getTime() + mins * 6e4);
       L.push('BEGIN:VEVENT', 'UID:trading-academy-' + sd + '-day' + (i + 1) + '@trading-academy.local', 'DTSTAMP:' + stamp, 'DTSTART;TZID=Asia/Dubai:' + f(t0), 'DTEND;TZID=Asia/Dubai:' + f(t1),
         'SUMMARY:' + icsText('Trading Academy, Day ' + (i + 1) + (d.title ? ': ' + d.title : '')), 'DESCRIPTION:' + icsText('About ' + mins + ' minutes. Open the course and go to Day ' + (i + 1) + '. Education only.'), 'TRANSP:OPAQUE', 'END:VEVENT');
@@ -418,7 +459,7 @@
     return o.map(function (t) { return '<option' + (t === cur ? ' selected' : '') + '>' + t + '</option>'; }).join('');
   }
   function icsPanel() {
-    return '<section class="panel"><div class="shead"><h2>' + icon('clock') + ' Study calendar</h2></div><p class="small muted">Download 60 daily study events, one per lesson, for your calendar app. Times are Dubai time (Asia/Dubai, UTC+4). The US cash session opens 17:30 Dubai time in US summer and 18:30 in US winter.</p>' +
+    return '<section class="panel"><div class="shead"><h2>' + icon('clock') + ' Study calendar</h2></div><p class="small muted">Download 60 daily study events, one per lesson, for your calendar app. Each event lasts <span class="num">' + sessLen() + '</span> minutes, your session length (change it in <a href="#/settings">Settings</a>). Times are Dubai time (Asia/Dubai, UTC+4). The US cash session opens 17:30 Dubai time in US summer and 18:30 in US winter.</p>' +
       '<form class="row" id="icsForm"><label>Daily study time (Dubai, UTC+4) <select id="icsTime">' + timeOptions(store.settings.studyTime || '16:00') + '</select></label><button class="btn" type="submit">' + icon('download') + ' Download .ics</button></form>' +
       '<p class="small muted">Events start on your start date (' + esc(store.settings.startDate || 'not set: today is used') + ').</p></section>';
   }
@@ -426,10 +467,160 @@
     var fm = $('#icsForm'); if (!fm) return;
     fm.onsubmit = function (e) {
       e.preventDefault(); var t = $('#icsTime').value || '16:00'; store.settings.studyTime = t; save();
-      download('trading-academy-study-plan.ics', buildICS(store.settings.startDate || today(), t, c.days), 'text/calendar');
-      say('Calendar file with 60 study events downloaded.');
+      download('trading-academy-study-plan.ics', buildICS(store.settings.startDate || today(), t, c.days, sessLen()), 'text/calendar');
+      say('Calendar file with 60 study events of ' + sessLen() + ' minutes downloaded.');
     };
   }
+
+  /* ---- daily session (30, 45 or 60 minutes), core and deeper parts of a day ---- */
+  function pickNext(c, n) {
+    var lesson = c.days.filter(function (d) { return d.day === n; })[0], behind = c.days.filter(function (d) { return d.day < n && !isDone(d.day); })[0];
+    return behind || (lesson && !isDone(lesson.day) ? lesson : null) || c.days.filter(function (d) { return !isDone(d.day) && d.day > Math.max(n, 0); })[0] || null;
+  }
+  function sessLen() { var m = +store.settings.session; return m === 45 || m === 60 ? m : 30; }
+  function rng(seed) { var a = (seed >>> 0) || 1; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function shuffled(arr, seed) { var r = rng(seed), a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  /* fallback split: the first half of the paragraphs is the core; never end the core on a heading or cut a list off its intro */
+  function splitReading(html) {
+    var t = document.createElement('template'); t.innerHTML = String(html || '');
+    var kids = Array.prototype.slice.call(t.content.childNodes).filter(function (x) { return x.nodeType === 1 || (x.nodeType === 3 && x.textContent.trim()); });
+    var isP = function (x) { return x.nodeType === 1 && x.tagName === 'P'; }, paras = kids.filter(isP).length;
+    if (paras < 2) return [String(html || ''), ''];
+    var want = Math.ceil(paras / 2), seen = 0, cut = kids.length;
+    for (var i = 0; i < kids.length; i++) { if (isP(kids[i])) seen++; if (seen >= want) { cut = i + 1; break; } }
+    while (cut < kids.length && kids[cut].nodeType === 1 && /^(UL|OL|TABLE)$/.test(kids[cut].tagName)) cut++;
+    while (cut > 1 && kids[cut - 1].nodeType === 1 && /^H[1-6]$/.test(kids[cut - 1].tagName)) cut--;
+    var out = function (arr) { return arr.map(function (x) { return x.nodeType === 1 ? x.outerHTML : esc(x.textContent); }).join(''); };
+    return [out(kids.slice(0, cut)), out(kids.slice(cut))];
+  }
+  function coreOf(d) {
+    var vids = (Array.isArray(d.videos) ? d.videos : []).filter(function (v) { return v && ytId(v); });
+    var cvo = d.coreVideo && typeof d.coreVideo === 'object' ? d.coreVideo : null, cvId = String(cvo ? cvo.youtubeId || '' : d.coreVideo || '').replace(/[^A-Za-z0-9_-]/g, '');
+    var cv = (cvId && vids.filter(function (v) { return ytId(v) === cvId; })[0]) || vids[0] || null;
+    if (cv && cvo && ytId(cvo) === ytId(cv)) cv = Object.assign({}, cv, cvo);
+    var qn = Array.isArray(d.quiz) ? d.quiz.length : 0, cq = [], rest = [];
+    (Array.isArray(d.coreQuiz) ? d.coreQuiz : []).forEach(function (i) { i = +i; if (Number.isInteger(i) && i >= 0 && i < qn && cq.indexOf(i) < 0 && cq.length < 3) cq.push(i); });
+    if (!cq.length) for (var i = 0; i < Math.min(3, qn); i++) cq.push(i);
+    for (var j = 0; j < qn; j++) if (cq.indexOf(j) < 0) rest.push(j);
+    var split = d.readingCore || d.readingDeeper ? [d.readingCore || '', d.readingDeeper || ''] : splitReading(d.reading || '');
+    return { video: cv, others: vids.filter(function (v) { return !cv || ytId(v) !== ytId(cv); }), quiz: cq, rest: rest, core: split[0], deeper: split[1] };
+  }
+  App.coreOf = coreOf; App.splitReading = splitReading;
+  function logAnswer(day, qi, chosen, q, kind) {
+    var L = Array.isArray(store.lastQuiz) ? store.lastQuiz : (store.lastQuiz = []);
+    for (var i = L.length - 1; i >= 0; i--) if (L[i].day === day && L[i].qi === qi) L.splice(i, 1);
+    L.push({ day: day, qi: qi, q: String(q.q || '').slice(0, 300), chosen: chosen, answer: q.answer, chosenText: String((q.options || [])[chosen] || '').slice(0, 200), answerText: String((q.options || [])[q.answer] || '').slice(0, 200), correct: chosen === q.answer, kind: kind || 'day', at: today() });
+    if (L.length > 20) L.splice(0, L.length - 20);
+  }
+  function sessItems(d) {
+    var co = coreOf(d), len = sessLen(), s = (store.sess && store.sess[d.day]) || {}, qa = store.quiz[d.day] || {}, ct = +(rw().cards[today()] || 0);
+    var answered = function (ix) { return ix.length > 0 && ix.every(function (i) { return qa[i] != null; }); }, href = '#/course/' + d.day, seg = co.video ? segment(co.video) : '';
+    var items = [
+      { k: 'read', core: true, t: 'Core reading', sub: 'Day ' + d.day + ', the Core part', href: href, manual: true },
+      co.video ? { k: 'video', core: true, t: 'Core video', sub: (co.video.title || '') + (seg ? ' \u00B7 ' + seg : ''), href: href, manual: true } : null,
+      co.quiz.length ? { k: 'quiz', core: true, t: co.quiz.length + ' core quiz question' + (co.quiz.length === 1 ? '' : 's'), sub: 'Ticks itself when answered', href: href, on: answered(co.quiz) } : null,
+      { k: 'cards', core: true, t: '5 review cards', sub: Math.min(ct, 5) + ' of 5 today \u00B7 ticks itself', href: '#/review', on: ct >= 5 }
+    ];
+    if (len >= 45 && d.practice && d.practice.text) items.push({ k: 'practice', t: 'Practice task', sub: d.practice.text, href: href, manual: true, m: 45 });
+    if (len >= 60) {
+      if (co.deeper) items.push({ k: 'deeper', t: 'Deeper reading', sub: 'The Go deeper part of Day ' + d.day, href: href, manual: true, m: 60 });
+      if (co.others.length) items.push({ k: 'videos', t: 'Other videos (' + co.others.length + ')', href: href, manual: true, m: 60 });
+      if (co.rest.length) items.push({ k: 'quizAll', t: 'The rest of the quiz (' + co.rest.length + ')', sub: 'Ticks itself when answered', href: href, on: answered(co.rest), m: 60 });
+    }
+    items = items.filter(Boolean);
+    items.forEach(function (it) { if (it.manual) it.on = !!s[it.k]; });
+    return items;
+  }
+  function tElapsed(t) { return Math.min(4 * 3600, (+t.acc || 0) + (t.on ? Math.max(0, (Date.now() - t.on) / 1000) : 0)); }
+  function creditMins(t) {
+    var m = Math.floor(tElapsed(t) / 60), add = m - (+t.cr || 0);
+    if (add > 0 && t.date) { if (!store.mins || typeof store.mins !== 'object') store.mins = {}; store.mins[t.date] = Math.min(600, (+store.mins[t.date] || 0) + add); t.cr = m; }
+  }
+  function tmr() {
+    var t = store.timer;
+    if (!t || typeof t !== 'object' || t.date !== today()) { if (t && typeof t === 'object' && t.date) creditMins(t); t = store.timer = { date: today(), on: 0, acc: 0, cr: 0 }; }
+    return t;
+  }
+  function sessionPanel(d) {
+    if (!d) return '';
+    var len = sessLen(), items = sessItems(d), core = items.filter(function (i) { return i.core; }), coreDone = core.every(function (i) { return i.on; });
+    return '<section class="panel sess" aria-labelledby="sessH"><div class="shead"><h2 id="sessH">' + icon('clock') + ' Today\u2019s session \u00B7 <span class="num">' + len + '</span> min</h2><a class="small" href="#/settings">Change length</a></div><div class="sessgrid">' +
+      '<div class="timer" role="group" aria-label="Session timer"><span class="tmout num" id="tmOut">0:00</span><span class="small muted">of <span class="num">' + len + ':00</span></span><div class="row"><button class="btn primary" id="tmBtn" type="button" aria-pressed="false">Start</button><button class="btn" id="tmReset" type="button">Reset</button></div>' +
+      '<p class="small muted">The timer keeps counting while you open the lesson. Minutes earn no XP.</p></div>' +
+      '<ol class="plain checklist">' + items.map(function (it) {
+        var id = 'si_' + it.k;
+        return '<li class="' + (it.on ? 'on' : '') + (it.core ? ' core' : ' extra') + '"><input type="checkbox" id="' + id + '" data-k="' + it.k + '"' + (it.on ? ' checked' : '') + (it.manual ? '' : ' disabled') + '><label for="' + id + '"><span class="ct">' + esc(it.t) + (it.m ? ' <span class="chip">' + it.m + ' min</span>' : '') + '</span>' + (it.sub ? '<span class="small muted cs">' + esc(it.sub) + '</span>' : '') + '</label><a class="small" href="' + esc(it.href) + '">Open<span class="sr">: ' + esc(it.t) + '</span></a></li>';
+      }).join('') + '</ol></div><p class="small ' + (isDone(d.day) ? 'up' : 'muted') + '" id="sessNote">' + (isDone(d.day) ? 'Day ' + d.day + ' is done.' : coreDone ? 'Core finished.' : 'Finishing the core (the first ' + core.length + ' items) marks Day ' + d.day + ' done.') + '</p></section>';
+  }
+  function checkCore(d) {
+    if (!d || isDone(d.day)) return false;
+    var core = sessItems(d).filter(function (i) { return i.core; });
+    if (!core.length || !core.every(function (i) { return i.on; })) return false;
+    var before = xpInfo(); markDone(d.day, true); var sb = syncBadges(); save();
+    var x = xpInfo(), parts = ['+' + XP.day + ' XP', 'Day ' + d.day + ' core finished and marked done'];
+    if (sb.fresh.length) parts.push(badgeMsg(sb.fresh)); if (x.level > before.level) parts.push('Level ' + x.level + ' reached');
+    App.route(); celebrate(parts.join(' \u00B7 ')); return true;
+  }
+  function bindSession(el, d) {
+    if (!d || !$('#tmBtn', el)) return;
+    $$('.checklist input[data-k]', el).forEach(function (cb) {
+      cb.onchange = function () {
+        if (!store.sess || typeof store.sess !== 'object') store.sess = {};
+        var s = store.sess[d.day] = store.sess[d.day] || {}, k = cb.getAttribute('data-k');
+        if (cb.checked) s[k] = today(); else delete s[k];
+        save(); cb.closest('li').classList.toggle('on', cb.checked); checkCore(d);
+      };
+    });
+    var t = tmr(), out = $('#tmOut', el), btn = $('#tmBtn', el), len = sessLen();
+    var paint = function () {
+      var e = Math.floor(tElapsed(t)); out.textContent = Math.floor(e / 60) + ':' + String(e % 60).padStart(2, '0');
+      btn.textContent = t.on ? 'Pause' : e ? 'Resume' : 'Start'; btn.setAttribute('aria-pressed', String(!!t.on));
+      if (t.on && e >= len * 60 && t.said !== len) { t.said = len; save(); say(len + ' minutes done. A good place to stop or take a short break.'); }
+    };
+    btn.onclick = function () { if (t.on) { t.acc = tElapsed(t); t.on = 0; creditMins(t); } else t.on = Date.now(); save(); paint(); say(t.on ? 'Timer started.' : 'Timer paused.'); };
+    $('#tmReset', el).onclick = function () { creditMins(t); t.acc = 0; t.on = 0; t.cr = 0; t.said = 0; save(); paint(); say('Timer reset.'); };
+    paint();
+    var iv = setInterval(function () { if (!out.isConnected) { clearInterval(iv); return; } paint(); if (t.on && Math.floor(tElapsed(t) / 60) > (+t.cr || 0)) { creditMins(t); save(); } }, 500);
+    App.onLeave(function () { clearInterval(iv); if (t.on) { creditMins(t); save(); } });
+    checkCore(d);
+  }
+  function questList(c, d) {
+    var r = rw(), t = today(), wk = weekKey(t), p = store.progress || {}, ct = +(r.cards[t] || 0);
+    var doneToday = Object.keys(p).some(function (k) { return p[k] && p[k].done && p[k].at === t; });
+    var cw = d ? d.week : c.days.length ? c.days[c.days.length - 1].week : 1, wds = c.days.filter(function (x) { return x.week === cw; }), wdn = wds.filter(function (x) { return isDone(x.day); }).length;
+    return [
+      { id: 'core', g: 'Today', t: 'Finish the core of a lesson', on: doneToday, href: d ? '#/course/' + d.day : '#/course', sub: doneToday ? 'Done' : 'Reading, video part, 3 questions, 5 cards' },
+      { id: 'cards', g: 'Today', t: 'Review 5 cards', on: ct >= 5, href: '#/review', sub: Math.min(ct, 5) + ' of 5' },
+      { id: 'week', g: 'This week', t: 'Finish Week ' + cw, on: wds.length > 0 && wdn === wds.length, href: '#/course', sub: wdn + ' of ' + wds.length + ' days' },
+      { id: 'review', g: 'This week', t: 'Write a journal review', on: !!r.reviews[wk], href: '#/progress', sub: r.reviews[wk] ? 'Done' : 'Three short questions about your week' }
+    ];
+  }
+  function questsPanel(c, d) {
+    return '<section class="panel quests" aria-labelledby="qstH"><div class="shead"><h2 id="qstH">' + icon('flag') + ' Quests</h2><a class="small" href="#/progress">Progress</a></div><ul class="plain qlist">' + questList(c, d).map(function (q) {
+      return '<li class="' + (q.on ? 'on' : '') + '" data-quest="' + q.id + '"><span class="qmark" aria-hidden="true">' + (q.on ? icon('check') : '') + '</span><span class="qtx"><span class="label">' + esc(q.g) + '</span> <a href="' + q.href + '">' + esc(q.t) + '</a> <span class="small muted">' + esc(q.sub) + '</span><span class="sr">, ' + (q.on ? 'done' : 'not done yet') + '</span></span></li>';
+    }).join('') + '</ul><p class="small muted">Quests are learning habits. Trades and profits never count.</p></section>';
+  }
+  function pathsPanel() {
+    return '<section class="panel paths" aria-labelledby="pthH"><div class="shead"><h2 id="pthH">' + icon('guide') + ' Start here at 15</h2></div><ul class="plain plinks">' +
+      [['your-path-at-15', 'Your path at 15', 'What makes sense at your age, step by step.'], ['aed-1000-plan', 'Your AED 1,000 plan', 'Starting small with about AED 1,000 (about $272).'], ['staying-safe', 'Staying safe', 'Scams, risky products and red flags to avoid.']]
+        .map(function (x) { return '<li><a href="#/guide/' + x[0] + '">' + esc(x[1]) + '</a><span class="small muted">' + esc(x[2]) + '</span></li>'; }).join('') + '</ul></section>';
+  }
+  function afterPaint(f) {
+    var go = function () { (window.requestAnimationFrame || setTimeout)(function () { setTimeout(f, 30); }); };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+  }
+
+  /* Non-critical work (the Today preview needs js/visuals.js, about 118 KB with its CSS): start it after the page is idle,
+     i.e. 2.5 s after the load event with no user input, or at once on the first scroll, tap, click or key press.
+     This keeps Today's first load (everything requested before idle) under the 250 KB budget. */
+  function afterIdle(f) {
+    var done = false, evs = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'], t = null;
+    var run = function () { if (done) return; done = true; if (t) clearTimeout(t); evs.forEach(function (e) { window.removeEventListener(e, run, true); }); afterPaint(f); };
+    evs.forEach(function (e) { window.addEventListener(e, run, { capture: true, passive: true, once: true }); });
+    var arm = function () { t = setTimeout(function () { (window.requestIdleCallback || setTimeout)(run, { timeout: 1500 }); }, 2500); };
+    if (document.readyState === 'complete') arm(); else window.addEventListener('load', arm, { once: true });
+  }
+  App.afterIdle = afterIdle;
 
   P.today = function (el) {
     var c = course(), sd = store.settings.startDate, n = courseDay(), total = c.days.length;
@@ -452,7 +643,7 @@
     var html = head('Today', sub) + '<div class="dash">' + hero +
       '<section class="panel kcard"><span class="label">Progress</span><div class="kline"><span class="kval num">' + done + ' <span class="kof">of ' + (total || 60) + '</span></span>' + ringSm(done, total || 60) + '</div><span class="small muted">days marked done</span></section>' +
       '<section class="panel kcard"><span class="label">Streak</span><span class="kval num">' + sk + ' <span class="kof">day' + (sk === 1 ? '' : 's') + '</span></span><span class="small muted">in a row with a lesson done</span></section>' +
-      '<section class="panel kcard"><span class="label">Course day</span><span class="kval num">' + (sd && n >= 1 ? Math.min(n, total || n) : '\u2013') + ' <span class="kof">of ' + (total || 60) + '</span></span><span class="small muted">' + (sd ? 'counted from ' + esc(sd) : 'set a start date first') + '</span></section></div>' + rewardsPanel();
+      '<section class="panel kcard"><span class="label">Course day</span><span class="kval num">' + (sd && n >= 1 ? Math.min(n, total || n) : '\u2013') + ' <span class="kof">of ' + (total || 60) + '</span></span><span class="small muted">' + (sd ? 'counted from ' + esc(sd) : 'set a start date first') + '</span></section></div>' + (sd && total ? sessionPanel(nextDay) : '') + '<div class="cols2 fit">' + questsPanel(c, nextDay) + pathsPanel() + '</div>' + rewardsPanel();
     if (total) {
       var wk = (lesson || nextDay || c.days[c.days.length - 1]).week, wi = c.weeks.filter(function (w) { return w.n === wk; })[0] || {};
       html += '<section class="panel"><div class="shead"><h2>' + icon('course') + '<span>This week: Week <span class="num">' + esc(wk) + '</span>' + (wi.title ? ', ' + esc(wi.title) : '') + '</span></h2><a class="small" href="#/course">All weeks</a></div><div class="lcards">' +
@@ -467,21 +658,12 @@
     el.innerHTML = html;
     if ($('#sdForm')) $('#sdForm').onsubmit = function (e) { e.preventDefault(); store.settings.startDate = $('#sdIn').value; save(); App.route(); };
     bindIcs(c);
-    if ($('.hprev', el)) renderVisuals($('.hprev', el), { day: nextDay ? nextDay.day : 1, preview: true });
+    bindSession(el, nextDay);
+    /* the hero preview needs js/visuals.js (about 118 KB with its CSS): load it after idle, not during the first load */
+    afterIdle(function () { var hp = $('.hprev', el); if (hp && hp.isConnected) renderVisuals(hp, { day: nextDay ? nextDay.day : 1, preview: true }); });
   };
 
-  P.rewards = function (el) {
-    var x = xpInfo(), s = syncBadges(), on = s.all.filter(function (b) { return b.on; }).length; if (s.fresh.length) save();
-    var row = function (a, b, c2) { return '<tr><td>' + a + '</td><td class="r num">' + b + '</td><td class="r num">' + num(c2, 0) + '</td></tr>'; };
-    el.innerHTML = head('Rewards', esc(REWARD_NOTE)) +
-      '<div class="cols2 fit"><section class="panel"><h2>' + icon('medal') + ' Level and XP</h2><div class="rw">' + levelRing(x) + '<div class="rwinfo"><p class="xpline"><span class="xpv num">' + num(x.xp, 0) + ' XP</span> <span class="small muted">Level <span class="num">' + x.level + '</span> \u00B7 next level at <span class="num">' + num(x.next, 0) + '</span> XP</span></p>' + xpBar(x) + '<p class="small muted">A new level every <span class="num">500</span> XP.</p></div></div>' +
-      '<table class="tbl"><caption class="sr">Where your XP comes from</caption><thead><tr><th scope="col">Earned for</th><th scope="col" class="r">XP each</th><th scope="col" class="r">Your XP</th></tr></thead><tbody>' +
-      row('A day marked done', '+100', x.parts.day) + row('The first time a day\u2019s quiz is all correct', '+50', x.parts.quiz) + row('The first journal entry of a calendar day', '+20', x.parts.journal) + '</tbody></table></section>' +
-      '<section class="panel prose"><h2>' + icon('about') + ' What earns nothing</h2><p>Trades, the number of trades, profits and simulator results earn no XP and no badges. Regulators have criticised game-like features in trading apps (for example the US SEC\u2019s 2021 request for comment on digital engagement practices), and Barber and Odean (2000, Journal of Finance) found that the households that traded most earned the lowest net returns.</p><p>Undoing a day removes its <span class="num">100</span> XP. Quiz and journal XP count once per day. Everything stays in this browser; Settings can export it.</p></section></div>' +
-      '<section class="panel"><div class="shead"><h2>' + icon('medal') + ' Badges</h2><span class="small muted"><span class="num">' + on + '</span> of <span class="num">' + s.all.length + '</span> earned</span></div><ul class="bgrid">' + s.all.map(function (b) {
-        return '<li class="bcard' + (b.on ? ' on' : '') + '">' + medal(b, true) + '<span class="bt"><strong>' + esc(b.name) + '</strong><span class="small muted">' + esc(b.on ? 'Earned ' + b.at : b.need) + '</span><span class="small num">' + b.have + ' of ' + b.of + '</span></span></li>';
-      }).join('') + '</ul></section>';
-  };
+  /* P.rewards lives in js/learn.js (loaded on demand) */
 
   P.course = function (el, args) {
     var c = course();
@@ -496,34 +678,46 @@
           return '<section class="panel week wc' + wcol(w.n) + (isCur ? ' current' : '') + '" aria-labelledby="wk' + w.n + '"><div class="shead"><h2 id="wk' + w.n + '"><span class="wnum num">' + esc(w.n) + '</span>' + esc(w.title) + '</h2><span class="num small">' + dn + '/' + ds.length + '</span></div>' +
             '<span class="bar" role="progressbar" aria-label="Week ' + w.n + ' lessons done" aria-valuemin="0" aria-valuemax="' + ds.length + '" aria-valuenow="' + dn + '"><span style="width:' + (ds.length ? Math.round(dn / ds.length * 100) : 0) + '%"></span></span>' +
             (w.summary ? '<p class="small muted">' + esc(w.summary) + '</p>' : '') +
-            '<div class="lcards">' + ds.map(function (d) { return lessonCard(d, cur); }).join('') + '</div></section>';
-        }).join('') + '</div>';
+            '<div class="lcards">' + ds.map(function (d) { return lessonCard(d, cur); }).join('') + '</div>' + (c.weeks.length ? '<p class="small wquiz"><a href="#/boss/' + w.n + '">' + icon('check') + ' Week ' + esc(w.n) + ' quiz: 10 questions</a></p>' : '') + '</section>';
+        }).join('') + '</div><p class="small"><a href="#/exam">' + icon('medal') + ' Final exam and certificate</a> · <a href="#/review">Review cards</a> · <a href="#/progress">Progress and mastery</a></p>';
       return;
     }
     var d = c.days.filter(function (x) { return x.day === n; })[0];
     if (!d) { el.innerHTML = head('Course') + empty('There is no Day ' + n + ' in this build.') + '<p><a href="#/course">Back to the course</a></p>'; return; }
     var idx = c.days.indexOf(d), prev = c.days[idx - 1], next = c.days[idx + 1], wk = c.weeks.filter(function (w) { return w.n === d.week; })[0] || {};
-    var mainCol = visualSlots(d.visuals) + callouts(d.callouts) +
-      (d.reading ? '<section class="panel prose"><h2>' + icon('guide') + ' Read</h2>' + safeHTML(d.reading) + '</section>' : '') +
-      (d.sources && d.sources.length ? '<section class="panel small srcs"><h2>Sources</h2><ul>' + d.sources.map(function (s) { return '<li>' + safeHTML(s) + '</li>'; }).join('') + '</ul></section>' : '');
-    var side = (d.videos && d.videos.length ? '<section class="panel"><h2>' + icon('library') + ' Watch</h2><div class="vstack">' + d.videos.map(function (v) { return video(v, true); }).join('') + '</div></section>' : '');
-    if (d.practice && d.practice.text) side += '<section class="panel"><h2>' + icon(d.practice.type === 'sim' ? 'sim' : d.practice.type === 'journal' ? 'journal' : 'tools') + ' Practice</h2><p>' + esc(d.practice.text) + '</p>' +
-      (d.practice.link && /^#\//.test(d.practice.link) ? '<a class="btn" href="' + esc(d.practice.link) + '">Open ' + esc(d.practice.type === 'sim' ? 'simulator' : d.practice.type === 'calc' ? 'tools' : d.practice.type === 'journal' ? 'journal' : 'practice') + '</a>' : '') + '</section>';
-    if (d.quiz && d.quiz.length) {
-      var saved = store.quiz[n] || {};
-      side += '<section class="panel"><h2>' + icon('check') + ' Quiz</h2>' + d.quiz.map(function (q, qi) {
-        return '<fieldset class="quiz" data-q="' + qi + '"><legend>' + (qi + 1) + '. ' + esc(q.q) + '</legend>' + (q.options || []).map(function (o, oi) {
-          return '<label class="opt"><input type="radio" name="q' + qi + '" value="' + oi + '"' + (saved[qi] === oi ? ' checked' : '') + '> ' + esc(o) + '</label>';
+    var co = coreOf(d), lvl = xpInfo().level, hard = !!store.settings.hardQuiz && lvl >= 2, saved = store.quiz[n] || {};
+    var qHTML = function (ix) {
+      return ix.map(function (qi) {
+        var q = d.quiz[qi] || {}, ord = (q.options || []).map(function (o, oi) { return oi; }); if (hard) ord = shuffled(ord, n * 100 + qi + 7);
+        return '<fieldset class="quiz" data-q="' + qi + '"><legend>' + (qi + 1) + '. ' + esc(q.q) + '</legend>' + ord.map(function (oi) {
+          return '<label class="opt"><input type="radio" name="q' + qi + '" value="' + oi + '"' + (saved[qi] === oi ? ' checked' : '') + '> ' + esc(q.options[oi]) + '</label>';
         }).join('') + '<p class="fb" aria-live="polite"></p></fieldset>';
-      }).join('') + '</section>';
-    }
-    var rep = reportHref('course');
-    side += '<section class="panel finish"><h2>Finish</h2><button class="btn ' + (isDone(n) ? '' : 'primary') + ' wide" id="doneBtn" type="button" aria-pressed="' + isDone(n) + '">' + icon('check') + (isDone(n) ? ' Done (undo)' : ' Mark day done') + '</button>' +
+      }).join('');
+    };
+    var rep = reportHref('course'), hardChip = hard ? ' <span class="chip">Harder mode</span>' : '';
+    var finish = '<section class="panel finish"><h3>Finish</h3><p class="small muted">Finishing the core is enough to mark the day done.</p><button class="btn ' + (isDone(n) ? '' : 'primary') + ' wide" id="doneBtn" type="button" aria-pressed="' + isDone(n) + '">' + icon('check') + (isDone(n) ? ' Done (undo)' : ' Mark day done') + '</button>' +
       (rep ? '<p class="small"><a href="' + esc(rep) + '" target="_blank" rel="noopener noreferrer">' + icon('flag') + ' Report a mistake on this page<span class="sr"> (opens in a new tab)</span></a></p>' : '') + '</section>';
+    var prac = d.practice && d.practice.text ? '<section class="panel"><h3>' + icon(d.practice.type === 'sim' ? 'sim' : d.practice.type === 'journal' ? 'journal' : 'tools') + ' Practice <span class="chip">45 min</span></h3><p>' + esc(d.practice.text) + '</p>' +
+      (d.practice.link && /^#\//.test(d.practice.link) ? '<a class="btn" href="' + esc(d.practice.link) + '">Open ' + esc(d.practice.type === 'sim' ? 'simulator' : d.practice.type === 'calc' ? 'tools' : d.practice.type === 'journal' ? 'journal' : 'practice') + '</a>' : '') + '</section>' : '';
+    var teach = lvl >= 3 ? '<section class="panel teach"><h3>' + icon('journal') + ' Teach it back</h3><label for="teachIn">Explain today\u2019s main idea in two or three sentences, as if to a friend.</label><textarea id="teachIn" rows="4" maxlength="1200">' + esc((store.teach || {})[n] || '') + '</textarea><p class="small muted">Saved in this browser only. It earns no XP; explaining an idea helps you remember it.</p></section>' :
+      '<section class="panel locked"><h3>' + icon('journal') + ' Teach it back</h3><p class="small muted">A box to explain the lesson in your own words. Unlocks at Level <span class="num">3</span> (you are Level <span class="num">' + lvl + '</span>).</p></section>';
+    var srcs = d.sources && d.sources.length ? '<section class="panel small srcs"><h3>Sources</h3><ul>' + d.sources.map(function (x) { return '<li>' + safeHTML(x) + '</li>'; }).join('') + '</ul></section>' : '';
+    var deepMin = Math.max(15, (+d.minutes || 60) - 30);
+    var corePart = '<section class="part core" id="core" aria-labelledby="coreH"><div class="parthead"><h2 id="coreH">Core <span class="pmin">(about <span class="num">30</span> min)</span></h2><span class="small muted">Read the core, watch the core part of the video, answer <span class="num">' + co.quiz.length + '</span> questions.</span></div>' +
+      '<div class="daygrid"><div class="dmain">' + visualSlots(d.visuals) + callouts(d.callouts) + (co.core ? '<section class="panel prose"><h3>' + icon('guide') + ' Read</h3>' + safeHTML(co.core) + '</section>' : empty('No reading for this day in this build.')) + '</div>' +
+      '<aside class="dside" aria-label="Core video, quiz and finish">' + (co.video ? '<section class="panel"><h3>' + icon('library') + ' Watch</h3><div class="vstack">' + video(co.video, true) + '</div></section>' : '') +
+      (co.quiz.length ? '<section class="panel"><h3>' + icon('check') + ' Quiz' + hardChip + '</h3>' + qHTML(co.quiz) + '</section>' : '') + finish + '</aside></div></section>';
+    var hasDeep = co.deeper || co.others.length || co.rest.length || prac;
+    var deepPart = '<section class="part deeper" id="deeper" aria-labelledby="deepH"><div class="parthead"><h2 id="deepH">Go deeper <span class="pmin">(about <span class="num">' + deepMin + '</span> min more)</span></h2><span class="small muted">For 45- and 60-minute sessions: practice, more reading, other videos and the rest of the quiz.</span></div>' +
+      '<div class="daygrid"><div class="dmain">' + (co.deeper ? '<section class="panel prose"><h3>' + icon('guide') + ' Read more</h3>' + safeHTML(co.deeper) + '</section>' : hasDeep ? '' : '<p class="small muted">Nothing extra for this day.</p>') + teach + srcs + '</div>' +
+      '<aside class="dside" aria-label="Practice, more videos and more questions">' + prac + (co.others.length ? '<section class="panel"><h3>' + icon('library') + ' More videos <span class="chip">60 min</span></h3><div class="vstack">' + co.others.map(function (v) { return video(v, true); }).join('') + '</div></section>' : '') +
+      (co.rest.length ? '<section class="panel"><h3>' + icon('check') + ' More questions <span class="chip">60 min</span>' + hardChip + '</h3>' + qHTML(co.rest) + '</section>' : '') + '</aside></div></section>';
     el.innerHTML = '<div class="dayband wc' + wcol(d.week) + '"><span class="wlab">Week <span class="num">' + esc(d.week) + '</span>' + (wk.title ? ' \u00B7 ' + esc(wk.title) : '') + '</span><span class="wlab2 small num">Day ' + d.day + ' of ' + c.days.length + '</span></div><nav class="crumbs" aria-label="Breadcrumb"><a href="#/course">Course</a> / Week ' + esc(d.week) + (wk.title ? ': ' + esc(wk.title) : '') + ' / Day ' + d.day + '</nav>' +
-      head('Day ' + d.day + ': ' + d.title, esc(d.goal || '') + (d.minutes ? ' \u00B7 about <span class="num">' + d.minutes + '</span> min' : '') + (isDone(n) ? ' \u00B7 <span class="chip up">' + icon('check') + ' Done</span>' : '')) +
-      '<div class="daygrid"><div class="dmain">' + (mainCol || empty('No reading for this day in this build.')) + '</div><aside class="dside" aria-label="Watch, practise and quiz">' + side + '</aside></div>' +
+      head('Day ' + d.day + ': ' + d.title, esc(d.goal || '') + (d.minutes ? ' \u00B7 about <span class="num">' + d.minutes + '</span> min in full' : '') + (isDone(n) ? ' \u00B7 <span class="chip up">' + icon('check') + ' Done</span>' : '')) +
+      '<p class="small muted partnav"><a href="#core" data-jump="core">Core (about 30 min)</a> \u00B7 <a href="#deeper" data-jump="deeper">Go deeper</a> \u00B7 Your session: <span class="num">' + sessLen() + '</span> min</p>' + corePart + deepPart +
       '<nav class="pager" aria-label="Lessons">' + (prev ? '<a class="btn" href="#/course/' + prev.day + '">' + icon('left') + ' Day ' + prev.day + '</a>' : '<span></span>') + '<a class="btn" href="#/course">' + icon('course') + ' Course map</a>' + (next ? '<a class="btn" href="#/course/' + next.day + '">Day ' + next.day + ' ' + icon('right') + '</a>' : '<span></span>') + '</nav>';
+    $$('a[data-jump]', el).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var t = document.getElementById(a.getAttribute('data-jump')); if (t) { t.scrollIntoView({ block: 'start' }); t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } }; });
+    var ti = $('#teachIn', el); if (ti) ti.oninput = function () { clearTimeout(ti.tm); ti.tm = setTimeout(function () { if (!store.teach || typeof store.teach !== 'object') store.teach = {}; store.teach[n] = ti.value.slice(0, 1200); save(); }, 400); };
     function feedback(fs) {
       var qi = +fs.getAttribute('data-q'), q = d.quiz[qi], ch = $('input:checked', fs), fb = $('.fb', fs);
       if (!ch) return; var a = +ch.value, ok = a === q.answer;
@@ -532,7 +726,7 @@
     }
     $$('.quiz', el).forEach(function (fs) {
       feedback(fs);
-      fs.addEventListener('change', function () { var qi = +fs.getAttribute('data-q'); store.quiz[n] = store.quiz[n] || {}; store.quiz[n][qi] = +$('input:checked', fs).value; save(); feedback(fs);
+      fs.addEventListener('change', function () { var qi = +fs.getAttribute('data-q'); store.quiz[n] = store.quiz[n] || {}; store.quiz[n][qi] = +$('input:checked', fs).value; logAnswer(n, qi, store.quiz[n][qi], d.quiz[qi]); save(); feedback(fs);
         var sv = store.quiz[n], r = rw();
         if (!r.aced[n] && d.quiz.every(function (q, i) { return sv[i] === q.answer; })) {
           var before = xpInfo(); r.aced[n] = today(); var sb = syncBadges(); save(); var x = xpInfo(), left = 10 - Object.keys(r.aced).length, parts = ['+' + XP.quiz + ' XP', 'Day ' + n + ' quiz all correct'];
@@ -824,7 +1018,11 @@
     el.innerHTML = head('Settings') +
       '<section class="panel"><h2>Theme</h2><fieldset class="row"><legend class="sr">Theme</legend>' + ['system', 'light', 'dark'].map(function (t) { return '<label class="opt"><input type="radio" name="theme" value="' + t + '"' + (s.theme === t ? ' checked' : '') + '> ' + (t === 'system' ? 'Match device' : t[0].toUpperCase() + t.slice(1)) + '</label>'; }).join('') + '</fieldset></section>' +
       '<section class="panel"><h2>Course start date</h2><form id="sform" class="row"><label>Start date <input type="date" id="s_sd" value="' + esc(s.startDate) + '"></label><button class="btn primary" type="submit">Save</button></form><p class="small muted">Day 1 is the start date. The Today page counts from it.</p></section>' +
+      '<section class="panel"><h2>Daily session length</h2><fieldset class="row"><legend class="sr">Session length</legend>' + [30, 45, 60].map(function (m) { return '<label class="opt"><input type="radio" name="sess" value="' + m + '"' + (sessLen() === m ? ' checked' : '') + '> <span class="num">' + m + '</span> min</label>'; }).join('') + '</fieldset>' +
+      '<p class="small muted">30 min: the core reading, the core part of the video, 3 core quiz questions and 5 review cards. 45 min adds the practice task. 60 min adds the deeper reading, the other videos and the rest of the quiz. Finishing the core marks the day done. The calendar file uses this length.</p></section>' +
       icsPanel() +
+      '<section class="panel"><h2>Rewards options</h2><div class="stack"><label class="opt"><input type="checkbox" id="s_sound"' + (s.sound ? ' checked' : '') + '> Sound when a day is done or a badge is earned (off by default)</label>' +
+      '<label class="opt"><input type="checkbox" id="s_hard"' + (s.hardQuiz ? ' checked' : '') + (xpInfo().level < 2 ? ' disabled' : '') + '> Harder quiz mode: answer options in a shuffled order' + (xpInfo().level < 2 ? ' (unlocks at Level 2)' : '') + '</label></div><p class="small muted">Animations follow your device’s reduced-motion setting.</p></section>' +
       '<section class="panel"><h2>Capital tier</h2><label>Default equity for the simulator and tools <select id="s_cap">' + [2000, 10000, 50000].map(function (c) { return '<option value="' + c + '"' + (+s.capital === c ? ' selected' : '') + '>' + money(c, 0) + '</option>'; }).join('') + '</select></label></section>' +
       '<section class="panel"><h2>Install as an app</h2><p>When the site is served over https, you can install it and use it offline after the first visit. Chrome or Edge on a computer: the install icon at the right of the address bar, or menu, then Install. Android Chrome: menu, then Add to Home screen. iPhone Safari: Share, then Add to Home Screen. Opened from your own disk (file://), it runs without installing.</p></section>' +
       '<section class="panel"><h2>Your data</h2><p>Progress, quiz answers, journal and settings live in this browser (localStorage). Nothing is sent anywhere.</p><div class="row">' +
@@ -833,6 +1031,9 @@
     $$('input[name=theme]', el).forEach(function (r) { r.onchange = function () { s.theme = r.value; save(); applyTheme(); }; });
     $('#sform').onsubmit = function (e) { e.preventDefault(); s.startDate = $('#s_sd').value; save(); say('Start date saved.'); };
     bindIcs(course());
+    $$('input[name=sess]', el).forEach(function (r) { r.onchange = function () { s.session = +r.value; save(); say('Session length: ' + r.value + ' minutes.'); }; });
+    $('#s_sound').onchange = function () { s.sound = this.checked; save(); say(this.checked ? 'Sound on.' : 'Sound off.'); };
+    $('#s_hard').onchange = function () { s.hardQuiz = this.checked; save(); say(this.checked ? 'Harder quiz mode on.' : 'Harder quiz mode off.'); };
     $('#s_cap').onchange = function () { s.capital = +this.value; save(); say('Capital tier saved.'); };
     $('#s_exp').onclick = function () { download('trading-academy-' + today() + '.json', JSON.stringify(store, null, 1), 'application/json'); };
     $('#s_imp').onchange = function () {
@@ -869,9 +1070,10 @@
   /* ---- router ---- */
   var cleanups = [];
   App.onLeave = function (f) { cleanups.push(f); };
-  var NEEDS = { rewards: ['course_index'], journal: ['course_index'], today: ['course_index'], course: ['course_index'], guide: ['guide', 'market', 'strategies'], library: ['library'], glossary: ['glossary'], research: ['research'], 'new': ['changelog'], sitemap: ['course_index', 'guide', 'research'], settings: ['course_index'] };
+  var ALLW = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (w) { return 'course_w' + w; });
+  var NEEDS = { rewards: ['course_index'], journal: ['course_index'], today: ['course_index'], course: ['course_index'], guide: ['guide', 'market', 'strategies'], library: ['library'], glossary: ['glossary'], research: ['research'], 'new': ['changelog'], sitemap: ['course_index', 'guide', 'research'], settings: ['course_index'], review: ['course_index', 'glossary'], progress: ['course_index'].concat(ALLW), exam: ['course_index'].concat(ALLW), boss: ['course_index'] };
   /* simulator code loads only when a page needs it, in order */
-  var SCRIPTS = { sim: ['js/engine.js', 'js/chart.js', 'js/sim.js'], tools: ['js/engine.js'] };
+  var SCRIPTS = { sim: ['js/engine.js', 'js/chart.js', 'js/sim.js'], tools: ['js/engine.js'], review: ['js/learn.js'], rewards: ['js/learn.js'], progress: ['js/learn.js'], boss: ['js/learn.js'], exam: ['js/learn.js'] };
   function loadSeq(list, cb) { var i = 0; (function nx(err) { if (err) return cb([err.message]); if (i >= list.length) return cb(null); App.loadScript(list[i++], nx); })(); }
   App.loadSeq = loadSeq;
   function loadFor(name, args, cb) {
@@ -880,7 +1082,8 @@
       App.need(NEEDS[name] || [], function (errs) {
         if (errs) return cb(errs);
         var n = parseInt(args[0], 10);
-        if (name === 'today') { var c = course(), last = c.days.length ? c.days[c.days.length - 1].day : 1; n = Math.max(1, Math.min(courseDay() || 1, last)); }
+        if (name === 'boss') return App.need(n >= 1 && n <= 9 && !window.COURSE ? ['course_w' + n] : [], cb);
+        if (name === 'today') { var c = course(), last = c.days.length ? c.days[c.days.length - 1].day : 1, nx = pickNext(c, courseDay()); n = nx ? nx.day : Math.max(1, Math.min(courseDay() || 1, last)); }
         else if (name !== 'course' || !n) return cb(null);
         var w = weekOfDay(n);
         App.need(w != null && !window.COURSE ? ['course_w' + w] : [], cb);
@@ -937,12 +1140,37 @@
   function queueScrollers() { if (!scrQueued) { scrQueued = true; (window.requestAnimationFrame || setTimeout)(markScrollers); } }
   App.markScrollers = markScrollers;
 
+  /* ---- helper hook: js/helper.js and css/helper.css load on first use ---- */
+  App.loadCSS = function (href) { if ($('link[data-lazy="' + href + '"]')) return; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.setAttribute('data-lazy', href); document.head.appendChild(l); };
+  function helperCtx() {
+    var parts = location.hash.replace(/^#\/?/, '').split('/'), name = parts[0] || 'today', day = null;
+    if (name === 'course' || name === 'boss') day = name === 'course' ? parseInt(parts[1], 10) || null : null;
+    else if (name === 'today') { var nx = pickNext(course(), courseDay()); day = nx ? nx.day : null; }
+    return { route: location.hash.replace(/^#\/?/, '') || 'today', page: name, day: day, settings: store.settings, progress: store.progress, lastQuizAnswers: (Array.isArray(store.lastQuiz) ? store.lastQuiz : []).slice(-10) };
+  }
+  App.helperCtx = helperCtx;
+  App.openHelper = function () {
+    App.loadScript('js/helper.js', function (err) {
+      if (err || !window.Helper || typeof window.Helper.open !== 'function') { say('Helper not available yet. The course, guide and glossary have the same answers.'); return; }
+      App.loadCSS('css/helper.css');
+      try { window.Helper.open(helperCtx()); } catch (e) { say('Helper not available yet.'); if (window.console) console.error(e); }
+    });
+  };
+  App.lib = { esc: esc, icon: icon, head: head, empty: empty, course: course, isDone: isDone, markDone: markDone, today: today, dayDiff: dayDiff, weekKey: weekKey, rw: rw, xpInfo: xpInfo, syncBadges: syncBadges, badgeMsg: badgeMsg, medal: medal, wcol: wcol, celebrate: celebrate,
+    safeHTML: safeHTML, fillKeys: fillKeys, streakInfo: streakInfo, bestStreak: bestStreak, shuffled: shuffled, logAnswer: logAnswer, questList: questList, questsPanel: questsPanel, pickNext: pickNext, courseDay: courseDay, sessLen: sessLen, XP: XP, LEVEL_XP: LEVEL_XP, num: num, xpBar: xpBar, levelRing: levelRing, REWARD_NOTE: REWARD_NOTE };
+
   function boot() {
     $('#nav').innerHTML = GROUPS.map(function (g) {
       return '<div class="ngroup">' + (g.items.length > 1 ? '<p class="nlabel">' + esc(g.label) + '</p>' : '') + g.items.map(function (r) { return '<a href="#/' + r + '" data-r="' + r + '">' + icon(PAGES[r].i) + '<span>' + esc(PAGES[r].t) + '</span></a>'; }).join('') + '</div>';
     }).join('');
     $('#tabbar').innerHTML = GROUPS.map(function (g) { return '<a href="#/' + g.home + '" data-g="' + g.id + '">' + icon(g.icon) + '<span>' + esc(g.label) + '</span></a>'; }).join('');
     var qi = $('#search .qicon'); if (qi) qi.innerHTML = icon('search');
+    var hb = $('#helpBtn'); if (hb) hb.onclick = App.openHelper;
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target, tg = t && t.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (t && t.isContentEditable)) return;
+      e.preventDefault(); App.openHelper();
+    });
     $('#themeBtn').onclick = function () { store.settings.theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; save(); applyTheme(); };
     if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', applyTheme); }
     applyTheme();

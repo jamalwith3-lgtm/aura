@@ -1,0 +1,35 @@
+/* Learning views (js/learn.js): review cards, weekly quizzes, final exam and certificate, progress. Loaded on demand. */
+.flash { min-height: 150px; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); margin-bottom: var(--s3); }
+.flash .front { font-size: 19px; font-weight: 600; margin: 0 0 var(--s3); }
+.flash .back { font-size: 17px; margin: 0 0 var(--s2); padding-top: var(--s3); border-top: 1px dashed var(--line); }
+.flash .back:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.boxes, .wbars { display: flex; flex-direction: column; gap: var(--s2); margin: 0; }
+.boxes li, .wbars li { display: grid; grid-template-columns: minmax(90px, 150px) minmax(80px, 1fr) minmax(48px, auto); gap: var(--s2); align-items: center; }
+.wbars li { grid-template-columns: minmax(52px, 72px) minmax(80px, 1fr) minmax(56px, auto); }
+.bbar { display: block; height: 12px; background: var(--hover); border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+.bbar > span { display: block; height: 100%; background: var(--accent); }
+.wbars .bbar > span { background: var(--gold); }
+.bossq .quiz { margin-bottom: var(--s3); }
+.wlinks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s2); margin: 0 0 var(--s2); }
+.wlinks li { padding-left: var(--s2); border-left: 4px solid var(--wc, var(--accent)); }
+.mastery { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--s3); margin: 0; }
+.mastery .mt { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3); border: 1px solid var(--line); border-top: 4px solid var(--wc, var(--accent)); border-radius: var(--r-sm); }
+.mastery .mtop { display: flex; gap: var(--s2); align-items: center; }
+.mastery .wnum { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--wc, var(--accent)); align-items: center; justify-content: center; font-size: 13px; flex: none; }
+.mastery .bar > span { background: var(--wc, var(--accent)); }
+.unlocks { display: flex; flex-direction: column; gap: var(--s2); margin: 0; }
+.stack textarea { width: 100%; }
+.pgk { margin-bottom: var(--s2); }
+.cert { margin-top: var(--s3); padding: var(--s5) var(--s4); border: 3px double var(--gold); border-radius: var(--r); text-align: center; background: var(--panel); }
+.cert p { margin: 0 0 var(--s2); }
+.cert .c1 { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.cert .c2 { font-size: 26px; font-weight: 700; }
+.cert .cname { font-size: 24px; font-weight: 700; border-bottom: 1px solid var(--line); display: inline-block; min-width: 50%; padding-bottom: var(--s1); }
+.cert .cnote { margin-top: var(--s4); font-size: 13px; color: var(--muted); }
+@media print {
+  body * { visibility: hidden !important; }
+  #cert, #cert * { visibility: visible !important; }
+  #cert { position: absolute; left: 0; top: 0; width: 100%; border-color: #8a6d1f; background: #fff; color: #000; }
+  #cert .c1, #cert .cnote { color: #333; }
+}
+@media (max-width: 600px) { .boxes li, .wbars li { grid-template-columns: 80px 1fr auto; } }

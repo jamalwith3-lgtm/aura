@@ -111,6 +111,22 @@
         ctx.closePath();
         if (m.exit) { ctx.fillStyle = C.bg; ctx.fill(); ctx.lineWidth = 1.5; ctx.stroke(); ctx.lineWidth = 1; } else ctx.fill();
       });
+      var li = Math.min(S.end, d.t.length) - 1; // last-price line: the latest revealed close, coloured by its change
+      if (li >= 0 && d.c[li] > lo && d.c[li] < hi) {
+        var lc = d.c[li] < d.o[li] ? C.down : C.up, ly = Math.round(y(d.c[li])) + 0.5;
+        ctx.strokeStyle = lc; ctx.globalAlpha = 0.9; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W, ly); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        ctx.fillStyle = lc; ctx.fillRect(W, ly - 9, AX, 18); ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle'; ctx.fillText(fmtP(d.c[li]), W + 4, ly);
+        S.lastY = ly;
+      } else S.lastY = null;
+      if (S.ma.length) { // moving-average legend, top left: swatch, name and value at the hovered (or latest) bar
+        var hi0 = S.hover != null ? S.hover.i : li, lx = 6, lyy = 12; ctx.textBaseline = 'middle';
+        S.ma.forEach(function (m, k) {
+          if (!m.vals) return; var col = css(m.color || '--accent'), v = m.vals[hi0], t = (m.label || 'MA ' + (k + 1)) + ' ' + (v == null ? '\u2013' : fmtP(v)), tw = ctx.measureText(t).width;
+          ctx.fillStyle = C.bg; ctx.globalAlpha = 0.85; ctx.fillRect(lx - 3, lyy - 8, tw + 30, 16); ctx.globalAlpha = 1;
+          ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(m.dash ? [4, 3] : []); ctx.beginPath(); ctx.moveTo(lx, lyy); ctx.lineTo(lx + 18, lyy); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+          ctx.fillStyle = C.fg; ctx.fillText(t, lx + 23, lyy); lx += tw + 38;
+        });
+      }
       if (S.hover != null && S.hover.i >= r.from && S.hover.i < r.to) {
         var hx = Math.round(x(S.hover.i)) + 0.5, hy = Math.round(Math.min(S.hover.y, H)) + 0.5;
         ctx.strokeStyle = C.text; ctx.setLineDash([3, 3]);
@@ -120,6 +136,14 @@
         var dl = S.hideDates ? 'bar ' + (S.hover.i - (opts.baseIndex ? opts.baseIndex() : 0)) : ymd(d.t[S.hover.i]) + (d.t[S.hover.i] % 86400 ? ' ' + new Date(d.t[S.hover.i] * 1000).toISOString().slice(11, 16) : '');
         var dw = ctx.measureText(dl).width + 10, dx0 = Math.min(Math.max(0, hx - dw / 2), W - dw);
         ctx.fillStyle = C.fg; ctx.fillRect(dx0, H + 2, dw, TX - 4); ctx.fillStyle = C.bg; ctx.fillText(dl, dx0 + 5, H + TX / 2);
+        var mk = S.markers.filter(function (m) { return Math.abs(m.i - S.hover.i) <= Math.max(0, Math.round(3 / cw)); }); // trade tooltip for markers on (or next to) the hovered bar
+        if (mk.length) {
+          var tl = []; mk.slice(0, 3).forEach(function (m) { (m.tip && m.tip.length ? m.tip : [(m.side === 'buy' ? 'Buy' : 'Sell') + ' at ' + fmtP(m.price) + (m.exit ? ' (exit)' : '')]).forEach(function (t) { tl.push(String(t)); }); });
+          var tw2 = 0; tl.forEach(function (t) { tw2 = Math.max(tw2, ctx.measureText(t).width); }); tw2 += 14;
+          var th2 = tl.length * 15 + 8, my0 = y(mk[0].price), tx0 = hx + 12 + tw2 > W ? hx - 12 - tw2 : hx + 12, ty0 = Math.max(2, Math.min(PH - th2 - 2, my0 - th2 / 2));
+          ctx.fillStyle = C.bg; ctx.strokeStyle = mk[0].side === 'buy' ? C.up : C.down; ctx.lineWidth = 1.5; ctx.fillRect(tx0, ty0, tw2, th2); ctx.strokeRect(tx0 + 0.5, ty0 + 0.5, tw2 - 1, th2 - 1); ctx.lineWidth = 1;
+          ctx.fillStyle = C.fg; ctx.textBaseline = 'middle'; tl.forEach(function (t, k) { ctx.fillText(t, tx0 + 7, ty0 + 11 + k * 15); });
+        }
       }
       ctx.strokeStyle = C.line; ctx.strokeRect(0.5, 0.5, W, H);
       S.geom = { from: r.from, cw: cw, W: W, H: H };
@@ -128,7 +152,14 @@
     var ptrs = {}, drag = null, pinch = null;
     function count() { return Object.keys(ptrs).length; }
     function dist() { var k = Object.keys(ptrs); if (k.length < 2) return 0; var a = ptrs[k[0]], b = ptrs[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); }
-    function setBars(n) { S.bars = Math.max(20, Math.min(600, Math.round(n))); req(); }
+    function setBars(n, ax) { // ax: x pixel to keep fixed (the bar under the cursor stays under the cursor)
+      var nb = Math.max(20, Math.min(600, Math.round(n))); if (nb === S.bars) return;
+      if (ax != null && S.geom && S.d && S.off > 0) { // at the live edge the newest bar stays in view; when panned back, zoom around the cursor
+        var r0 = range(), k = r0.from + ax / S.geom.cw, cw2 = S.geom.W / nb, from2 = k - ax / cw2, to2 = from2 + nb;
+        S.off = Math.max(0, Math.min(S.end - 10, Math.round(S.end - to2)));
+      }
+      S.bars = nb; req();
+    }
     function hoverAt(e) {
       var rc = canvas.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top;
       var i = idxAt(px); S.hover = i == null ? null : { i: i, y: py }; req(); if (opts.onHover) opts.onHover(i);
@@ -138,11 +169,11 @@
       try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* not supported */ }
       ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
       if (count() === 1) { drag = { x: e.clientX }; if (e.pointerType !== 'mouse') hoverAt(e); }
-      else if (count() === 2) { drag = null; pinch = { d: dist(), bars: S.bars }; }
+      else if (count() === 2) { drag = null; var kk = Object.keys(ptrs), rc0 = canvas.getBoundingClientRect(); pinch = { d: dist(), bars: S.bars, ax: (ptrs[kk[0]].x + ptrs[kk[1]].x) / 2 - rc0.left }; }
     });
     canvas.addEventListener('pointermove', function (e) {
       if (ptrs[e.pointerId]) ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
-      if (pinch && count() >= 2) { var dd = dist(); if (dd > 10 && pinch.d > 10) setBars(pinch.bars * pinch.d / dd); return; }
+      if (pinch && count() >= 2) { var dd = dist(); if (dd > 10 && pinch.d > 10) setBars(pinch.bars * pinch.d / dd, pinch.ax); return; }
       if (drag && ptrs[e.pointerId]) {
         var cw = S.geom ? S.geom.cw : 5, nb = Math.round((e.clientX - drag.x) / cw);
         if (nb) { api.pan(nb, true); drag.x += nb * cw; }
@@ -152,7 +183,13 @@
     function up(e) { delete ptrs[e.pointerId]; if (count() < 2) pinch = null; if (!count()) drag = null; }
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { S.hover = null; req(); if (opts.onHover) opts.onHover(null); } });
-    canvas.addEventListener('wheel', function (e) { e.preventDefault(); setBars(S.bars * (e.deltaY > 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
+    canvas.addEventListener('wheel', function (e) {
+      e.preventDefault(); var dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY, rc = canvas.getBoundingClientRect();
+      if (Math.abs(e.deltaX) > Math.abs(dy) && S.geom) { wx += e.deltaX; var nbx = Math.trunc(wx / S.geom.cw); if (nbx) { wx -= nbx * S.geom.cw; api.pan(nbx, true); } return; } // trackpad sideways swipe pans
+      setBars(S.bars * Math.exp(Math.max(-0.35, Math.min(0.35, dy * 0.0025))), Math.max(0, Math.min(e.clientX - rc.left, S.geom ? S.geom.W : 0)));
+    }, { passive: false });
+    var wx = 0;
+    canvas.addEventListener('dblclick', function () { api.reset(); });
     var ro = window.ResizeObserver ? new ResizeObserver(function () { req(); }) : null; if (ro) ro.observe(canvas);
     var api = {
       setData: function (d) { S.d = d; S.off = 0; S.hover = null; draw(); },

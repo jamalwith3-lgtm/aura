@@ -4,8 +4,10 @@
   var App = window.App; if (!App) return;
   var esc = App.esc, $ = App.$, q, res, items = null, waiting = false, waiters = [], active = -1, opts = [];
   var GROUPS = ['Course', 'Guide', 'Research', 'Library', 'Glossary'];
-  function norm(s) { return String(s == null ? '' : s).toLowerCase(); }
-  function strip(h) { return String(h || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim(); }
+  /* {{KEY.x}} placeholders are filled before indexing, so snippets cut from the middle of a text never show a half placeholder */
+  function fk(s) { s = String(s == null ? '' : s); return App.fillKeys ? App.fillKeys(s) : s; }
+  function norm(s) { return fk(s).toLowerCase(); }
+  function strip(h) { return fk(h || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim(); }
   function build() {
     var out = [], ix = window.COURSE_INDEX || {}, G = window.GUIDE || {}, R = window.RESEARCH || {}, L = window.LIBRARY, GL = window.GLOSSARY;
     (ix.days || []).forEach(function (d) { out.push({ g: 'Course', t: 'Day ' + d.day + ': ' + d.title, s: d.goal || '', h: '#/course/' + d.day, k: norm(d.title + ' ' + (d.goal || '')), tt: norm(d.title) }); });
@@ -19,7 +21,7 @@
   function ensure(cb) {
     if (items) return cb();
     waiters.push(cb); if (waiting) return; waiting = true;
-    App.need(['course_index', 'guide', 'research', 'library', 'glossary'], function () { items = build(); waiting = false; var w = waiters; waiters = []; w.forEach(function (f) { f(); }); });
+    App.need(['course_index', 'guide', 'research', 'library', 'glossary'], function () { items = build().map(function (it) { it.t = fk(it.t); it.s = fk(it.s); return it; }); waiting = false; var w = waiters; waiters = []; w.forEach(function (f) { f(); }); });
   }
   function snippet(s, w) {
     var i = norm(s).indexOf(w); if (s.length <= 110) return s;

@@ -57,6 +57,7 @@
     var all = [];
     o.series.forEach(function (s) { var mm = minmax(s.y); if (isFinite(mm[0])) { all.push(mm[0], mm[1]); } });
     (o.yinclude || []).forEach(function (v) { all.push(v); });
+    (o.ranges || []).forEach(function (rg) { var m1 = minmax(rg.lo), m2 = minmax(rg.hi); if (isFinite(m1[0])) all.push(m1[0]); if (isFinite(m2[1])) all.push(m2[1]); });
     if (o.yclip) all = all.map(function (v) { return clamp(v, o.yclip[0], o.yclip[1]); });
     var mm = minmax(all), tf = o.ylog ? function (v) { return Math.log(v) / Math.LN10; } : function (v) { return v; };
     var a = tf(mm[0]), b = tf(mm[1]); if (!(b > a)) { a -= 1; b += 1; }
@@ -87,6 +88,12 @@
       for (var q = Math.ceil(x0 / sx) * sx; q <= x1 + 1e-9; q += sx) { var qx = X(q); s += line(qx, H - B, qx, H - B + 4, 'vzaxl') + tx(qx, H - B + 16, (o.xfmt || String)(q), 'vzax num', 'middle'); }
     }
     s += line(L, H - B, W - R, H - B, 'vzaxl');
+    (o.ranges || []).forEach(function (rg) { // filled band between two lines (fan charts, judgment bands)
+      var up = '', dn = '';
+      for (var i = 0; i < n; i++) { if (rg.hi[i] == null || rg.lo[i] == null) continue; up += (up ? 'L' : 'M') + r1(X(xs[i])) + ',' + r1(Y(rg.hi[i])); }
+      for (var j = n - 1; j >= 0; j--) { if (rg.hi[j] == null || rg.lo[j] == null) continue; dn += 'L' + r1(X(xs[j])) + ',' + r1(Y(rg.lo[j])); }
+      if (up) s += '<path d="' + up + dn + 'Z" class="' + (rg.c || 'vzband') + '"/>';
+    });
     o.series.forEach(function (se) {
       var d = '', pen = false, ys = se.y;
       for (var i = 0; i < n; i++) { var vv = ys[i]; if (o.yclip && vv != null) vv = clamp(vv, o.yclip[0], o.yclip[1]); if (vv == null || !isFinite(vv) || (o.ylog && vv <= 0)) { pen = false; continue; } d += (pen ? 'L' : 'M') + r1(X(xs[i])) + ',' + r1(Y(vv)); pen = true; }
@@ -182,8 +189,9 @@
   }
 
   /* ---------- data access (lazy script tags; Node tests preload window.DATA) ---------- */
-  var FILES = { BTC_1d: 'data/BTC_1d.js', ETH_1d: 'data/ETH_1d.js', PLAN_public: 'data/PLAN_public.js', MARKET: 'content/market.js' };
-  function have(k) { return k === 'MARKET' ? !!root.MARKET : !!(root.DATA && root.DATA[k]); }
+  var FILES = { BTC_1d: 'data/BTC_1d.js', ETH_1d: 'data/ETH_1d.js', PLAN_public: 'data/PLAN_public.js', MARKET: 'content/market.js', SMALL: 'data/SMALL_public.js', KEY: 'content/key_numbers.js' };
+  function have(k) { return k === 'MARKET' ? !!root.MARKET : k === 'KEY' ? !!root.KEY : !!(root.DATA && root.DATA[k]); }
+  var tried = {}; // optional files ('want') that failed once are not asked for again
   var pending = {};
   function need(k, cb) {
     if (have(k)) return cb(null);
@@ -226,12 +234,23 @@
 
   /* ---------- registry ---------- */
   var V = {};
+  function K(k) { var v = root.KEY && root.KEY[k]; return v == null || v === '' ? null : String(v); }
+  function fillKeys(s) { return String(s == null ? '' : s).replace(/\{\{\s*KEY\.([A-Za-z0-9_]+)\s*\}\}/g, function (m, k) { var v = K(k); return v == null ? 'unknown' : v; }); }
   function def(id, o) {
-    V[id] = {
-      id: id, title: o.title, caption: o.caption, source: o.source, needs: o.needs || [], controls: o.controls || [],
-      toSVG: function (ctx) { return o.build(prep(o, ctx)).svg; },
+    var e = {
+      id: id, needs: o.needs || [], want: o.want || [], controls: o.controls || [],
+      toSVG: function (ctx) { return fillKeys(o.build(prep(o, ctx)).svg); },
       render: function (el, ctx) { renderInto(el, o, ctx || {}); }
     };
+    ['title', 'caption', 'source'].forEach(function (k) { Object.defineProperty(e, k, { enumerable: true, get: function () { var v = o[k]; return fillKeys(typeof v === 'function' ? v() : v); } }); });
+    if (o.table) e.toTable = function (ctx) { return fillDeep(o.table(prep(o, ctx))); };
+    V[id] = e;
+  }
+  function fillDeep(v) { if (typeof v === 'string') return fillKeys(v); if (Array.isArray(v)) return v.map(fillDeep); if (v && typeof v === 'object') { var o2 = {}; for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) o2[k] = fillDeep(v[k]); return o2; } return v; }
+  function tableHTML(t) {
+    if (!t || !t.rows) return '';
+    return '<div class="vztsc"><table class="vzt"><caption>' + esc(fillKeys(t.cap || 'The numbers behind the chart')) + '</caption><thead><tr>' + t.cols.map(function (h) { return '<th scope="col">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      t.rows.map(function (r) { return '<tr>' + r.map(function (v, i) { return i ? '<td class="num">' + esc(fillKeys(v)) + '</td>' : '<th scope="row">' + esc(fillKeys(v)) + '</th>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' + (t.note ? '<p class="small muted vztn">' + esc(fillKeys(t.note)) + '</p>' : '');
   }
   function prep(o, ctx) {
     var c = {}; ctx = ctx || {}; for (var k in ctx) if (Object.prototype.hasOwnProperty.call(ctx, k)) c[k] = ctx[k];
@@ -248,17 +267,22 @@
     }).join('') + '</div>';
   }
   function renderInto(el, o, ctx) {
-    var needs = (o.needs || []).filter(function (k) { return !have(k); });
-    if (needs.length) {
+    var needs = (o.needs || []).filter(function (k) { return !have(k); }), wants = (o.want || []).filter(function (k) { return !have(k) && !tried[k]; });
+    if (needs.length || wants.length) {
       el.innerHTML = '<p class="small muted vzwait">Loading the data for this chart.</p>';
-      var left = needs.length, bad = [];
-      needs.forEach(function (k) { need(k, function (err) { if (err) bad.push(FILES[k]); if (--left) return; if (bad.length) el.innerHTML = '<p class="small muted">This chart needs ' + esc(bad.join(', ')) + ', which could not be loaded.</p>'; else renderInto(el, o, ctx); }); });
+      var left = needs.length + wants.length, bad = [];
+      needs.forEach(function (k) { need(k, function (err) { if (err) bad.push(FILES[k]); done(); }); });
+      wants.forEach(function (k) { need(k, function (err) { if (err) tried[k] = 1; done(); }); }); // optional: fall back quietly
+      function done() { if (--left) return; if (bad.length) el.innerHTML = '<p class="small muted">This chart needs ' + esc(bad.join(', ')) + ', which could not be loaded.</p>'; else renderInto(el, o, ctx); }
       return;
     }
     var c = prep(o, ctx);
-    el.innerHTML = controlsHTML(o, c) + '<div class="vzs"></div>';
-    var box = el.querySelector('.vzs');
-    function draw() { var m = o.build(c); box.innerHTML = m.svg; if (m.hover) hover(box, m.hover); }
+    /* captions that depend on which data file loaded (e.g. SMALL_public.js) are refreshed once the data is in */
+    if (typeof o.caption === 'function' && el.closest) { var fig = el.closest('figure'), cap = fig && fig.querySelector('.vcap'); if (cap) cap.textContent = fillKeys(o.caption()); }
+    el.innerHTML = controlsHTML(o, c) + '<div class="vzs"></div>' + (o.table ? '<div class="vztw"><button type="button" class="vztb" aria-expanded="false">Show the numbers</button><div class="vztbl" hidden></div></div>' : '');
+    var box = el.querySelector('.vzs'), tb = el.querySelector('.vztbl'), tbtn = el.querySelector('.vztb');
+    function draw() { var m = o.build(c); box.innerHTML = fillKeys(m.svg); if (m.hover) hover(box, m.hover); if (tb && !tb.hidden) tb.innerHTML = tableHTML(o.table(c)); }
+    if (tbtn) tbtn.addEventListener('click', function () { var open = tb.hidden; tb.hidden = !open; tbtn.setAttribute('aria-expanded', String(open)); tbtn.textContent = open ? 'Hide the numbers' : 'Show the numbers'; if (open) tb.innerHTML = tableHTML(o.table(c)); });
     Array.prototype.forEach.call(el.querySelectorAll('.vzc input[type=range]'), function (inp) {
       var ct = o.controls.filter(function (x) { return x.k === inp.getAttribute('data-k'); })[0], out = inp.parentNode.querySelector('output');
       inp.setAttribute('aria-valuetext', ct.fmt ? ct.fmt(+inp.value) : inp.value);
@@ -437,7 +461,7 @@
   def('compounding', {
     title: 'Compounding: growth of your account',
     caption: 'Growth at a steady yearly rate. The dashed lines show 10% and 25% a year, the forward range guessed in the report (judgment, not a backtest). Real returns are uneven.',
-    source: 'Arithmetic. Forward guess 10-25%/yr net (judgment) and backtest 31.6%/yr (net, Aug 2011-Dec 2026): quant/report/report.md section 1.',
+    source: 'Arithmetic. Forward guess 10-25%/yr net (judgment) and backtest {{KEY.plan_cagr}}/yr (net, Aug 2011-Dec 2026): quant/report/report.md section 1.',
     controls: [{ k: 'acct', label: 'Start', type: 'seg', options: [[2000, '$2k'], [10000, '$10k'], [50000, '$50k']], v: function (c) { var a = +c.capital || 10000; return a <= 5000 ? 2000 : a <= 25000 ? 10000 : 50000; } },
       { k: 'rate', label: 'Return per year', min: 0, max: 40, step: 1, v: 15, fmt: function (v) { return v + '%'; } },
       { k: 'yrs', label: 'Years', min: 1, max: 30, step: 1, v: 15, fmt: function (v) { return v + ' yr'; } }],
@@ -619,7 +643,7 @@
   def('inverse-vol-weights', {
     title: 'Inverse-volatility weights in the plan, month by month',
     caption: 'Each asset gets weight 1 \u00F7 its 60-day volatility, scaled to 100%; an asset that fails the trend test hands its share to T-bills. Bitcoin is about 2-3 times as volatile, so it usually gets the smaller share.',
-    source: 'data/PLAN_public.js (own backtest weights, net, Aug 2011-Dec 2025; quant/bt/T1_common.py). Equal weights instead: 48.9%/yr, Sharpe 1.20, worst \u221255.6% vs plan 31.6%, 1.32, \u221234.0% (report.md section 4, Aug 2011-Dec 2026).',
+    source: 'data/PLAN_public.js (own backtest weights, net, Aug 2011-Dec 2025; quant/bt/T1_common.py). Equal weights instead: 48.9%/yr, Sharpe 1.20, worst \u221255.6% vs plan {{KEY.plan_cagr}}, {{KEY.plan_sharpe}}, {{KEY.plan_maxdd}} (report.md section 4, Aug 2011-Dec 2026).',
     needs: ['PLAN_public'],
     build: function (c) {
       var P = planSeries(); if (!P) return noData(c.W, 'PLAN_public');
@@ -644,7 +668,7 @@
           [{ id: 'r', t: 'Rebalance to the new weights', s: 'Trade at the next close; skip tiny changes at small sizes (minimum fees)' }],
           [{ id: 'h', t: 'Hold until the next month-end', s: 'Then start again at the top', c: 'k' }]],
         edges: [['m', 'w'], ['w', 'n'], ['w', 'b'], ['n', 'r'], ['b', 'r'], ['r', 'h']],
-        foot: 'Backtest (own, net): 31.6%/yr, Sharpe 1.32, worst drop \u221234.0%, Aug 2011-Dec 2026. Recent period May 2022-Dec 2026: 21.7%/yr, Sharpe 0.95. Forward guess (judgment): 10-25%/yr, a \u221240% to \u221250% drop possible.' });
+        foot: 'Backtest (own, net): {{KEY.plan_cagr}}/yr, Sharpe {{KEY.plan_sharpe}}, worst drop {{KEY.plan_maxdd}}, Aug 2011-Dec 2026. Recent period May 2022-Dec 2026: {{KEY.recent_cagr}}/yr, Sharpe {{KEY.recent_sharpe}}. Forward guess (judgment): 10-25%/yr, a \u221240% to \u221250% drop possible.' });
     }
   });
 
@@ -821,10 +845,10 @@
       s += tx(X(t0) + 6, y + 35, 'Aug 2011', 'vzbl num') + tx(X(sp) + 6, y + 35, W < 480 ? 'May 22' : 'May 2022', 'vzbl vzblc num') + tx(X(t1) - 6, y + 35, W < 480 ? 'Dec 26' : 'Dec 2026', 'vzbl vzblc num', 'end');
       s += tx(x0, y + 10, 'Data used to build and pick the rules', 'vznote') + tx(x1, y + 60, 'Recent period (a check)', 'vznote', 'end');
       y += 74;
-      var blocks = [['Full period, Aug 2011-Dec 2026', '31.6%/yr, Sharpe 1.32, worst \u221234.0% (net)'], ['Recent period, May 2022-Dec 2026', '21.7%/yr, Sharpe 0.95: lower, as expected once the easy early Bitcoin years drop out. Not a true out-of-sample test.'],
+      var blocks = [['Full period, Aug 2011-Dec 2026', '{{KEY.plan_cagr}}/yr, Sharpe {{KEY.plan_sharpe}}, worst {{KEY.plan_maxdd}} (net)'], ['Recent period, May 2022-Dec 2026', '{{KEY.recent_cagr}}/yr, Sharpe {{KEY.recent_sharpe}}: lower, as expected once the easy early Bitcoin years drop out. Not a true out-of-sample test.'],
         ['A real out-of-sample result', 'Volatility targeting: best of 48 settings chosen in sample earned 39.2%/yr, but out of sample its Sharpe was 0.88 against 0.95 for simply holding 1.2x the plan.'], ['The honest test from now on', 'Each new month of live or paper trading is data the plan has never seen. Track it in the journal.']];
       blocks.forEach(function (b, i) { var l = wrap(b[1], W - 32, 12); s += rect(8, y, W - 16, 26 + l.length * 15, 'vzbox' + (i === 3 ? ' vzbox-k' : ''), 6) + tx(16, y + 18, b[0], 'vzbt vzstrong') + lines(16, y + 34, l, 'vzbt'); y += 34 + l.length * 15; });
-      return { svg: svg(W, y, 'Timeline: full backtest Aug 2011 to Dec 2026, 31.6% a year, Sharpe 1.32; recent period May 2022 to Dec 2026, 21.7% a year, Sharpe 0.95', s) };
+      return { svg: svg(W, y, 'Timeline: full backtest Aug 2011 to Dec 2026, {{KEY.plan_cagr}} a year, Sharpe {{KEY.plan_sharpe}}; recent period May 2022 to Dec 2026, {{KEY.recent_cagr}} a year, Sharpe {{KEY.recent_sharpe}}', s) };
     }
   });
 
@@ -857,6 +881,267 @@
     }
   });
 
+  /* =================== 7. A small account in dirhams (run 7, V2): AED 1,000 at 15 =================== */
+  var AED_USD = 3.6725; // fixed UAE peg, AED per USD
+  function aed(v, d) { var a = Math.abs(v), s = a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : d ? a.toFixed(d) : Math.round(a).toLocaleString('en-US'); return (v < 0 && +s.replace(/[^0-9.]/g, '') !== 0 ? MINUS : '') + 'AED ' + s; }
+  function aedAx(v) { var a = Math.abs(v); return (v < 0 ? MINUS : '') + (a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1e4 ? Math.round(a / 1000) + 'k' : Math.round(a).toLocaleString('en-US')); }
+  function keyPct(k, dflt) { var s = K(k); if (s == null) return dflt; var m = /([\-\u2212]?)\s*(\d+(?:\.\d+)?)/.exec(s); return m ? (m[1] ? -1 : 1) * parseFloat(m[2]) : dflt; }
+  // AED paths: data/SMALL_public.js (Q1's small-account backtest: broker fees, Bitcoin from 18) when loaded, else data/PLAN_public.js (plan only). Public data ends Dec 2025.
+  var VERS = [['band', 'full_band_ibkr', 'Full plan, 10-point band'], ['monthly', 'full_monthly_ibkr', 'Full plan, monthly'], ['ndx', 'ndx_tbill_ibkr', 'Nasdaq-only trend']];
+  function aedBase() {
+    var S = root.DATA && root.DATA.SMALL;
+    if (S && S.months && S.series && S.months.length > 12) {
+      var p0 = String(S.months[0]).split('-'), pm = new Date(Date.UTC(+p0[0], +p0[1] - 2, 1)), start = pm.getUTCFullYear() + '-' + ('0' + (pm.getUTCMonth() + 1)).slice(-2);
+      var get = function (k) { var x = S.series[k]; return x && x.aed && x.aed.length === S.months.length ? [1000].concat(x.aed.map(Number)) : null; }, VV = {}, nV = 0;
+      VERS.forEach(function (z) { var a = get(z[1] + '_0'); if (a) { nV++; VV[z[0]] = { v0: a, v250: get(z[1] + '_250'), label: z[2], full: S.series[z[1] + '_0'].label, trades: (S.series[z[1] + '_0'].trades || []).reduce(function (q, b) { return q + (+b || 0); }, 0) }; } });
+      Object.keys(S.series).forEach(function (k) { // optional Nasdaq-100 buy-and-hold run (any key or label with "hold" and Nasdaq/NDX/QQQ/CNDX, no savings)
+        var t = k + ' ' + (S.series[k].label || ''); if (VV.hold || !/hold/i.test(t) || !/ndx|nasdaq|qqq|cndx/i.test(t) || /_250$|a month/i.test(t)) return;
+        var a = get(k); if (a) VV.hold = { v0: a, v250: get(k.replace(/_0$/, '_250')), label: 'Nasdaq-100 bought and held', full: S.series[k].label };
+      });
+      if (nV) return { src: 'SMALL', months: [start].concat(S.months), V: VV, dep250: get('deposits_250') };
+    }
+    var P = D('PLAN_public'); if (!P || !P.months) return null;
+    var months = ['2011-07'], r = [];
+    P.months.forEach(function (x) { months.push(x.m); r.push(+x.ret || 0); });
+    return { src: 'PLAN_public', months: months, V: { plan: { v0: grow(r, 1000, 0).v, v250: null, label: 'Plan', full: 'Plan (own backtest, net of normal-size costs)' } }, dep250: null };
+  }
+  function ver(B, key) { return B.V[key] || B.V.band || B.V.monthly || B.V.plan || B.V[Object.keys(B.V)[0]]; }
+  // value path for a monthly saving s: exact for s = 0 and s = 250 (Q1's runs); other amounts scale the AED 250 run linearly (approximation)
+  function pathOf(B, x, s) {
+    if (!x) return null;
+    if (x.v250) return x.v0.map(function (a, i) { return a + s / 250 * (x.v250[i] - a); });
+    var r = []; for (var i = 1; i < x.v0.length; i++) r.push(x.v0[i] / x.v0[i - 1] - 1); return grow(r, 1000, s).v;
+  }
+  function depOf(B, s) { if (B.dep250) return B.dep250.map(function (d) { return 1000 + s / 250 * (d - 1000); }); return B.months.map(function (m, i) { return 1000 + s * i; }); }
+  function retsOf(x) { var r = []; for (var i = 1; i < x.v0.length; i++) r.push(x.v0[i] / x.v0[i - 1] - 1); return r; }
+  function srcLine(B) { return B && B.src === 'SMALL' ? 'Data: data/SMALL_public.js (own small-account backtest: broker fees, FX, Bitcoin only from age 18; public data to ' + mlab(B.months[B.months.length - 1]) + ').' : 'Data: data/PLAN_public.js (plan only, normal-size costs, to Dec 2025; data/SMALL_public.js not loaded).'; }
+  function srcNow() { return srcLine(aedBase()); }
+  function grow(r, start, save) { var v = [start], dep = [start], x = start, d = start; for (var i = 0; i < r.length; i++) { x = x * (1 + (r ? r[i] : 0)) + save; d += save; v.push(x); dep.push(d); } return { v: v, dep: dep }; }
+  function mlab(m) { var p = m.split('-'); return MON[+p[1] - 1] + ' ' + p[0]; }
+  function withNote(res, txt, W) { // add a muted line under a chart (used for the data source)
+    var m = /viewBox="0 0 (\d+) (\d+)"/.exec(res.svg); if (!m) return res;
+    var H = +m[2], ls = wrap(txt, W - 16, 11), add = ls.length * 13 + 6, H2 = H + add;
+    res.svg = res.svg.replace('viewBox="0 0 ' + m[1] + ' ' + H + '" width="' + m[1] + '" height="' + H + '"', 'viewBox="0 0 ' + m[1] + ' ' + H2 + '" width="' + m[1] + '" height="' + H2 + '"').replace(/<\/svg>$/, lines(8, H + 10, ls, 'vznote', null, 13) + '</svg>');
+    return res;
+  }
+
+  def('aed-growth', {
+    title: 'AED 1,000 since 2011, with savings each month',
+    caption: function () { var B = aedBase(); return 'What AED 1,000 became in the plan\u2019s backtest (net of modelled costs, monthly), next to ' + (B && B.V.ndx ? 'a Nasdaq-only version and ' : '') + 'cash kept at home (no interest). The slider adds the same saving at the end of every month. Past results, not a promise. ' + srcLine(B); },
+    source: 'Own backtest, net of modelled costs (QQQ 3 bp, BTC 10 bp per side), monthly, public data Aug 2011-Dec 2025; headline to Dec 2026: {{KEY.plan_cagr}} a year ({{KEY.period}}). AED at the fixed 3.6725 per USD. Cash line: no interest.',
+    needs: ['PLAN_public'], want: ['SMALL'],
+    controls: [{ k: 'save', label: 'Saved each month', min: 0, max: 500, step: 25, v: 0, fmt: function (v) { return 'AED ' + v; } },
+      { k: 'ver', label: 'Plan version', type: 'seg', options: [['band', '10-point band'], ['monthly', 'Monthly']], v: 'band' },
+      { k: 'sc', label: 'Scale', type: 'seg', options: [['lin', 'Normal'], ['log', 'Log']], v: 'lin' }],
+    calc: function (c) {
+      var B = aedBase(); if (!B) return null;
+      var s = +c.p.save || 0, xp = ver(B, c.p.ver), xn = B.V.ndx || null;
+      var pl = { v: pathOf(B, xp, s) }, na = xn && xn !== xp ? { v: pathOf(B, xn, s) } : null, ca = { v: depOf(B, s) }, bh = B.V.hold ? { v: pathOf(B, B.V.hold, s) } : null;
+      B.lab = { plan: B.src === 'SMALL' ? xp.label : 'Plan', nas: na ? xn.label + ' (T-bill fund when out)' : null, cash: 'Cash (no interest)' };
+      return { B: B, s: s, pl: pl, na: na, ca: ca, bh: bh, t: B.months.map(monthEnd), n: B.months.length, approx: B.src === 'SMALL' && s && s !== 250 };
+    },
+    build: function (c) {
+      var A = this.calc(c); if (!A) return noData(c.W, 'PLAN_public');
+      var n = A.n - 1, B = A.B, ser = [{ y: A.ca.v, c: 'vzln3' }], lg = [{ c: 'vzln', t: B.lab.plan + ': ' + aed(A.pl.v[n]) }];
+      if (A.na) { ser.push({ y: A.na.v, c: 'vzlnq' }); lg.push({ c: 'vzlnq', t: 'Nasdaq-only trend: ' + aed(A.na.v[n]) }); }
+      if (A.bh) { ser.push({ y: A.bh.v, c: 'vzlnb' }); lg.push({ c: 'vzlnb', t: 'Nasdaq-100 bought and held: ' + aed(A.bh.v[n]) }); }
+      ser.push({ y: A.pl.v, c: 'vzln' }); lg.push({ c: 'vzln3', t: (A.s ? 'Money put in' : B.lab.cash) + ': ' + aed(A.ca.v[n]) });
+      var res = lineChart({ W: c.W, x: A.t, xtime: true, ylog: c.p.sc === 'log', series: ser, yfmt: aedAx, padL: 56, legend: lg, ylabel: 'AED',
+        read: function (i) { var r = [mlab(B.months[i]), B.lab.plan + ' ' + aed(A.pl.v[i])]; if (A.na) r.push('Nasdaq trend ' + aed(A.na.v[i])); r.push((A.s ? 'Put in ' : 'Cash ') + aed(A.ca.v[i])); return r; },
+        label: 'AED 1,000 from ' + mlab(B.months[0]) + ' to ' + mlab(B.months[n]) + (A.s ? ' plus AED ' + A.s + ' a month' : '') + ': ' + B.lab.plan + ' ' + aed(A.pl.v[n]) + (A.na ? ', Nasdaq-only trend ' + aed(A.na.v[n]) : '') + ', money put in ' + aed(A.ca.v[n]) + ' (own backtest, net, past results)' });
+      return withNote(res, (A.bh ? '' : 'Nasdaq-100 bought and held is not drawn: the public data has no buy-and-hold run yet (raw Yahoo prices cannot be shared). ') + (A.approx ? 'Savings other than AED 0 or 250 a month scale the AED 250 run (approximation). ' : '') + srcLine(B), c.W);
+    },
+    table: function (c) {
+      var A = this.calc(c); if (!A) return null; var rows = [], B = A.B;
+      for (var i = 0; i < A.n; i++) { var m = B.months[i]; if (i && !/-12$/.test(m) && i !== A.n - 1) continue; var r = [mlab(m), aed(A.pl.v[i])]; if (A.na) r.push(aed(A.na.v[i])); if (A.bh) r.push(aed(A.bh.v[i])); r.push(aed(A.ca.v[i])); rows.push(r); }
+      return { cap: 'AED 1,000' + (A.s ? ' plus AED ' + A.s + ' a month' : '') + ', value at each year end', cols: ['Month', B.lab.plan].concat(A.na ? [B.lab.nas] : []).concat(A.bh ? ['Nasdaq-100 bought and held'] : []).concat([A.s ? 'Money put in' : B.lab.cash]), rows: rows, note: 'Own backtest, net of modelled costs. ' + srcLine(B) };
+    }
+  });
+
+  def('aed-underwater', {
+    title: 'How far AED 1,000 fell below its last high',
+    caption: function () { return 'The plan\u2019s drops in dirhams: how far the account sat below its highest value so far, month by month, for AED 1,000 invested in Aug 2011. Month-end values only; the headline worst drop, {{KEY.plan_maxdd}}, uses daily values to Dec 2026. ' + srcNow(); },
+    source: 'Own backtest, net of modelled costs, monthly (data/PLAN_public.js or data/SMALL_public.js, public data to Dec 2025). Headline worst drop {{KEY.plan_maxdd}}: {{KEY.source}}.',
+    needs: ['PLAN_public'], want: ['SMALL'],
+    controls: [{ k: 'u', label: 'Show', type: 'seg', options: [['aed', 'AED'], ['pct', 'Percent']], v: 'aed' }],
+    calc: function (c) {
+      var B = aedBase(); if (!B) return null;
+      function uw(x) { if (!x) return null; var g = x.v0, pk = -Infinity, a = [], p = [], peak = []; g.forEach(function (v) { pk = Math.max(pk, v); a.push(v - pk); p.push((v / pk - 1) * 100); peak.push(pk); }); return { v: g, a: a, p: p, peak: peak }; }
+      var xp = ver(B, 'band'), xn = B.V.ndx && B.V.ndx !== xp ? B.V.ndx : null;
+      return { B: B, pl: uw(xp), na: uw(xn), t: B.months.map(monthEnd), lp: B.src === 'SMALL' ? xp.label : 'Plan' };
+    },
+    build: function (c) {
+      var A = this.calc(c); if (!A) return noData(c.W, 'PLAN_public');
+      var B = A.B, isA = c.p.u !== 'pct', key = isA ? 'a' : 'p', f = isA ? function (v) { return aed(v); } : function (v) { return num(v, 1) + '%'; };
+      var wi = 0; A.pl[key].forEach(function (v, i) { if (v < A.pl[key][wi]) wi = i; });
+      var wp = 0; A.pl.p.forEach(function (v) { if (v < wp) wp = v; });
+      var ser = [], lg = [{ c: 'vzln', t: (c.W < 480 ? 'Plan' : A.lp) + ', worst ' + f(A.pl[key][wi]) + (c.W < 480 ? '' : ' (' + mlab(B.months[wi]) + ')') }];
+      if (A.na) { ser.push({ y: A.na[key], c: 'vzlnq' }); var wn = Math.min.apply(null, A.na[key]); lg.push({ c: 'vzlnq', t: (c.W < 480 ? 'Nasdaq trend' : 'Nasdaq-only trend') + ', worst ' + f(wn) }); }
+      ser.push({ y: A.pl[key], c: 'vzln', area: 'vzarea' });
+      var res = lineChart({ W: c.W, x: A.t, xtime: true, series: ser, yinclude: [0], yfmt: isA ? aedAx : function (v) { return Math.round(v) + '%'; }, padL: 56, legend: lg, ylabel: isA ? 'AED below the high' : 'Below the high',
+        marks: (function () { var mk = [{ x: A.t[wi], y: A.pl[key][wi], t: f(A.pl[key][wi]), c: 'vzdot vzdn', dy: 4 }], wj = 0; A.pl.p.forEach(function (v, i) { if (v < A.pl.p[wj]) wj = i; }); if (wj !== wi) mk.push({ x: A.t[wj], y: A.pl[key][wj], t: num(A.pl.p[wj], 1) + '% (' + mlab(B.months[wj]) + ')', c: 'vzdot vzdn', dy: 4 }); return mk; })(),
+        read: function (i) { return [mlab(B.months[i]), 'Value ' + aed(A.pl.v[i]) + ', high ' + aed(A.pl.peak[i]), 'Below the high: ' + aed(A.pl.a[i]) + ' (' + num(A.pl.p[i], 1) + '%)']; },
+        label: 'AED 1,000 in the plan from Aug 2011: the deepest month-end fall below the previous high was ' + aed(A.pl.a[wi]) + ' in ' + mlab(B.months[wi]) + '; the worst in percent was ' + num(wp, 1) + '% (own backtest, net, month-end values)' });
+      return withNote(res, 'Month-end values, so short dips inside a month do not show. Headline worst drop (daily, to Dec 2026): {{KEY.plan_maxdd}}. ' + srcLine(B), c.W);
+    },
+    table: function (c) {
+      var A = this.calc(c); if (!A) return null; var B = A.B, ep = episodes(A.t, A.pl.v).slice(0, 5);
+      var at = function (t) { for (var i = 0; i < A.t.length; i++) if (A.t[i] === t) return i; return -1; };
+      return { cap: 'The five deepest falls of AED 1,000 in the plan (month-end values)', cols: ['Fall', 'High', 'Low', 'AED lost from the high', 'Percent', 'Back above the high'],
+        rows: ep.map(function (e, k) { var ip = at(e.peak), it = at(e.trough); return [String(k + 1), mlab(B.months[ip]) + ' (' + aed(A.pl.v[ip]) + ')', mlab(B.months[it]) + ' (' + aed(A.pl.v[it]) + ')', aed(A.pl.v[it] - A.pl.v[ip]), num(e.depth * 100, 1) + '%', e.rec ? ym(e.rec) : 'not yet (data ends ' + mlab(B.months[B.months.length - 1]) + ')']; }), note: 'Own backtest, net of modelled costs. ' + srcLine(B) };
+    }
+  });
+
+  // fee rules per order (USD) from research/notes/R3.md rows 9, 13, 15, 16, 19 (firms' own pages, read 1 Jan 2027)
+  var BROKERS = [
+    { t: 'IBKR, CNDX on the London Stock Exchange (Tiered)', leg: 'etf', f: function (o) { return Math.max(1.70, 0.0005 * o); }, n: '0.05%, minimum USD 1.70 a trade, plus LSE fees (not included)' },
+    { t: 'IBKR, US ETF (Fixed)', leg: 'etf', f: function (o) { return Math.min(1.00, 0.01 * o); }, n: 'USD 0.005 a share, minimum USD 1.00, at most 1% of the trade' },
+    { t: 'Sarwa Trade, US ETF', leg: 'etf', f: function (o) { return Math.max(1.00, 0.0025 * o); }, n: 'the greater of USD 1 or 0.25%' },
+    { t: 'Baraka, US ETF', leg: 'etf', free: 1, f: function () { return 1.00; }, n: '1 free trade a month, then USD 1' },
+    { t: 'eToro, ETF', leg: 'etf', f: function () { return 0; }, n: 'no commission in eToro\u2019s own example; about 0.82% on an AED card deposit (not included)' },
+    { t: 'OKX Middle East, Bitcoin (taker)', leg: 'btc', f: function (o) { return 0.006 * o; }, n: '0.60% of the trade (0.40% maker)' }];
+  function planTrades(rule) { // trade sizes (share of the account) per month from the plan's month-end target weights; drift between months ignored
+    var P = D('PLAN_public'); if (!P || !P.months) return null;
+    var out = { etf: [], btc: [], years: P.months.length / 12 }, prev = { qqq: 0, btc: 0 }, last = { qqq: 0, btc: 0 };
+    P.months.forEach(function (r, i) {
+      [['qqq', 'etf'], ['btc', 'btc']].forEach(function (a) {
+        var w = +r[a[0]] || 0, ch = Math.abs(w - prev[a[0]]);
+        if (rule === 'm') { if (ch > 0.0005) out[a[1]].push({ i: i, w: ch }); }
+        else if (rule === 'q') { if (i % 3 === 0) { var d = Math.abs(w - last[a[0]]); if (d > 0.0005) out[a[1]].push({ i: i, w: d }); last[a[0]] = w; } }
+        else if ((w > 0) !== (prev[a[0]] > 0)) out[a[1]].push({ i: i, w: ch });
+        prev[a[0]] = w;
+      });
+    });
+    return out;
+  }
+  def('fee-drag', {
+    title: 'What fees take from a small account, in dirhams',
+    caption: 'Yearly trading fees for the plan\u2019s orders at each firm, for the account size and trading rule you pick. Small accounts pay the minimum fee on every order, so fewer orders matter more than a low percentage. All of these firms need you to be 18 or older.',
+    source: 'Fee rules: research/notes/R3.md rows 9, 13, 15, 16 and 19 (IBKR, Sarwa, Baraka, eToro, OKX Middle East pages, read 1 Jan 2027, tier B). Orders: own arithmetic from the plan\u2019s month-end weights in data/PLAN_public.js (Aug 2011-Dec 2025). AED at 3.6725 per USD. Spreads, FX and exchange fees not included.',
+    needs: ['PLAN_public'],
+    controls: [{ k: 'rule', label: 'Trade', type: 'seg', options: [['m', 'Every month'], ['q', 'Every 3 months'], ['s', 'Only when the signal changes']], v: 'm' },
+      { k: 'acct', label: 'Account', type: 'seg', options: [[1000, 'AED 1,000'], [2500, 'AED 2,500'], [5000, 'AED 5,000'], [10000, 'AED 10,000']], v: 1000 }],
+    calc: function (c) {
+      var T = planTrades(c.p.rule); if (!T) return null; var A = +c.p.acct || 1000, usdA = A / AED_USD;
+      var rows = BROKERS.map(function (b) {
+        var tr = T[b.leg], fee = 0, seen = {};
+        tr.forEach(function (x) { var o = x.w * usdA, f = b.f(o); if (b.free) { if (!seen[x.i]) { seen[x.i] = 1; f = 0; } } fee += f; });
+        var yr = fee / T.years * AED_USD; return { b: b, aed: yr, pct: yr / A * 100, orders: tr.length / T.years };
+      });
+      return { T: T, A: A, rows: rows };
+    },
+    build: function (c) {
+      var R = this.calc(c); if (!R) return noData(c.W, 'PLAN_public');
+      var ruleT = { m: 'every month', q: 'every 3 months', s: 'only when the signal changes' }[c.p.rule], mx = Math.max.apply(null, R.rows.map(function (r) { return r.aed; }));
+      var rows = [{ head: true, t: 'Nasdaq-100 ETF orders (about ' + R.rows[0].orders.toFixed(1) + ' a year)' }];
+      R.rows.forEach(function (r, i) {
+        if (r.b.leg === 'btc') rows.push({ head: true, t: 'Bitcoin orders (about ' + r.orders.toFixed(1) + ' a year)' });
+        rows.push({ t: r.b.t, v: r.aed, txt: aed(r.aed, r.aed < 100 ? 1 : 0) + ' (' + r.pct.toFixed(1) + '%)', c: r.pct >= 2 ? 'vzbar vzneg' : 'vzbar', note: r.b.n });
+      });
+      return barChart({ W: c.W, rows: rows, max: Math.max(1, mx), valW: 120,
+        foot: 'Fees a year on an account of ' + aed(R.A) + ', trading ' + ruleT + '. The plan needs both parts: add the Bitcoin row to one ETF row. For comparison, the course\u2019s forward guess is 10-25% a year before fees.',
+        label: 'Yearly fees on ' + aed(R.A) + ' trading ' + ruleT + ': ' + R.rows.map(function (r) { return r.b.t + ' ' + aed(r.aed, 1) + ' (' + r.pct.toFixed(1) + '%)'; }).join('; ') });
+    },
+    table: function (c) {
+      var R = this.calc(c); if (!R) return null;
+      return { cap: 'Fees a year on ' + aed(R.A) + ' (own arithmetic)', cols: ['Firm and product', 'Orders a year', 'Fees a year', 'Share of the account', 'Fee rule'],
+        rows: R.rows.map(function (r) { return [r.b.t, r.orders.toFixed(1), aed(r.aed, 2), r.pct.toFixed(2) + '%', r.b.n]; }), note: 'Order sizes come from the plan\u2019s month-end weights (drift between months ignored). Spreads, FX and exchange fees are not included.' };
+    }
+  });
+
+  function fanCalc(r, save, months, paths, seed) {
+    var rnd = mulberry(seed), n = r.length, qs = [0.05, 0.25, 0.5, 0.75, 0.95], cols = [], below = 0, dep = 1000 + save * months;
+    for (var m = 0; m <= months; m++) cols.push(new Array(paths));
+    for (var p = 0; p < paths; p++) { var v = 1000; cols[0][p] = v; for (var k = 1; k <= months; k++) { v = v * (1 + r[Math.floor(rnd() * n)]) + save; cols[k][p] = v; } if (v < dep) below++; }
+    var out = qs.map(function () { return []; });
+    cols.forEach(function (a) { a.sort(function (x, y) { return x - y; }); qs.forEach(function (q, j) { out[j].push(a[Math.min(paths - 1, Math.floor(q * paths))]); }); });
+    return { q: out, below: below / paths, dep: dep };
+  }
+  def('outcome-fan', {
+    title: 'AED 1,000 over 5 or 10 years: history replayed, not a forecast',
+    caption: function () { return 'We replayed the plan\u2019s own past months (the 10-point band version when data/SMALL_public.js is loaded) in random order 1,000 times. The bands show where the middle half and the middle 90% of replays ended. It reuses one lucky-looking history (the backtest made {{KEY.plan_cagr}} a year), so real results could be much lower: the course\u2019s guess is {{KEY.forward}}. ' + srcNow(); },
+    source: 'Bootstrap (months drawn at random with replacement, seed fixed) of the plan\u2019s monthly net returns, own backtest, Aug 2011-Dec 2025 (data/PLAN_public.js or data/SMALL_public.js). Own calculation. Not a forecast.',
+    needs: ['PLAN_public'], want: ['SMALL'],
+    controls: [{ k: 'save', label: 'Saved each month', min: 0, max: 500, step: 25, v: 0, fmt: function (v) { return 'AED ' + v; } },
+      { k: 'yrs', label: 'Years', type: 'seg', options: [[5, '5 years'], [10, '10 years']], v: 10 }],
+    calc: function (c) { var B = aedBase(); if (!B) return null; var yrs = +c.p.yrs === 5 ? 5 : 10, s = +c.p.save || 0; return { B: B, yrs: yrs, s: s, F: fanCalc(retsOf(ver(B, 'band')), s, yrs * 12, 1000, 20270101) }; },
+    build: function (c) {
+      var A = this.calc(c); if (!A) return noData(c.W, 'PLAN_public');
+      var Q = A.F.q, N = A.yrs * 12, x = [], dep = [];
+      for (var m = 0; m <= N; m++) { x.push(m / 12); dep.push(1000 + A.s * m); }
+      var res = lineChart({ W: c.W, x: x, ylog: true, series: [{ y: dep, c: 'vzln3' }, { y: Q[2], c: 'vzln' }], ranges: [{ lo: Q[0], hi: Q[4], c: 'vzfan1' }, { lo: Q[1], hi: Q[3], c: 'vzfan2' }], yfmt: aedAx, padL: 56, xstep: A.yrs === 5 ? 1 : 2, xfmt: function (v) { return v + 'y'; },
+        legend: [{ a: 'vzfan1', t: 'Middle 90% of replays' }, { a: 'vzfan2', t: 'Middle half' }, { c: 'vzln', t: 'Middle replay: ' + aed(Q[2][N]) }, { c: 'vzln3', t: 'Money put in: ' + aed(dep[N]) }], ylabel: 'AED, log scale. History replayed, not a forecast',
+        read: function (i) { return ['After ' + (i / 12).toFixed(1) + ' years', '90% range ' + aed(Q[0][i]) + NDASH + aed(Q[4][i]), 'Middle ' + aed(Q[2][i]), 'Put in ' + aed(dep[i])]; },
+        label: 'History replayed, not a forecast: AED 1,000' + (A.s ? ' plus AED ' + A.s + ' a month' : '') + ' after ' + A.yrs + ' years, middle replay ' + aed(Q[2][N]) + ', middle 90% from ' + aed(Q[0][N]) + ' to ' + aed(Q[4][N]) + '; ' + Math.round(A.F.below * 100) + '% of replays ended below the money put in' });
+      return withNote(res, Math.round(A.F.below * 100) + '% of replays ended below the ' + aed(A.F.dep) + ' put in. Replays reuse the backtest\u2019s months, so they cannot show a crash worse than the ones in it. ' + srcLine(A.B), c.W);
+    },
+    table: function (c) {
+      var rows = [], B0 = aedBase(); if (!B0) return null; var s = +c.p.save || 0;
+      [5, 10].forEach(function (y) { var F = fanCalc(retsOf(ver(B0, 'band')), s, y * 12, 1000, 20270101), N = y * 12; rows.push([y + ' years', aed(1000 + s * N), aed(F.q[0][N]), aed(F.q[1][N]), aed(F.q[2][N]), aed(F.q[3][N]), aed(F.q[4][N]), Math.round(F.below * 100) + '%']); });
+      return { cap: 'AED 1,000' + (s ? ' plus AED ' + s + ' a month' : '') + ': history replayed 1,000 times, not a forecast', cols: ['After', 'Money put in', 'Low (5th of 100)', '25th of 100', 'Middle', '75th of 100', 'High (95th of 100)', 'Ended below money put in'], rows: rows, note: 'Bootstrap of the plan\u2019s monthly net backtest returns. ' + srcLine(B0) };
+    }
+  });
+
+  def('aed-compounding', {
+    title: 'Your own numbers: start amount, savings, return and years',
+    caption: 'Steady growth at the yearly return you pick, with savings added every month. The shaded band runs from 10% to 25% a year, the course\u2019s forward guess (judgment, not a backtest). Real years are uneven: some lose money.',
+    source: 'Arithmetic (monthly compounding, savings at the end of each month). Forward guess {{KEY.forward}}: quant/report/report.md section 1. Backtest {{KEY.plan_cagr}} a year ({{KEY.period}}, {{KEY.label}}).',
+    controls: [{ k: 'a0', label: 'Start', min: 0, max: 10000, step: 100, v: 1000, fmt: function (v) { return 'AED ' + Math.round(v).toLocaleString('en-US'); } },
+      { k: 'save', label: 'Saved each month', min: 0, max: 1000, step: 25, v: 100, fmt: function (v) { return 'AED ' + v; } },
+      { k: 'rate', label: 'Return per year', min: 0, max: 40, step: 1, v: 15, fmt: function (v) { return v + '%'; } },
+      { k: 'yrs', label: 'Years', min: 1, max: 40, step: 1, v: 10, fmt: function (v) { return v + (v === 1 ? ' year' : ' years'); } }],
+    calc: function (c) {
+      var A0 = +c.p.a0 || 0, s = +c.p.save || 0, n = Math.max(1, +c.p.yrs || 1), f = function (r) { var g = Math.pow(1 + r, 1 / 12) - 1, v = A0, out = [v]; for (var m = 1; m <= n * 12; m++) { v = v * (1 + g) + s; if (m % 12 === 0) out.push(v); } return out; };
+      var x = [], dep = []; for (var y = 0; y <= n; y++) { x.push(y); dep.push(A0 + s * 12 * y); }
+      return { A0: A0, s: s, n: n, x: x, dep: dep, me: f(c.p.rate / 100), lo: f(0.10), hi: f(0.25) };
+    },
+    build: function (c) {
+      var A = this.calc(c), n = A.n;
+      return lineChart({ W: c.W, x: A.x, series: [{ y: A.dep, c: 'vzln3' }, { y: A.lo, c: 'vzln2' }, { y: A.hi, c: 'vzln2' }, { y: A.me, c: 'vzln' }], ranges: [{ lo: A.lo, hi: A.hi, c: 'vzband' }], yinclude: [0], yfmt: aedAx, padL: 56, xfmt: function (v) { return v + 'y'; }, xstep: n <= 10 ? (n <= 5 ? 1 : 2) : n <= 20 ? 5 : 10,
+        legend: [{ c: 'vzln', t: c.p.rate + '% a year: ' + aed(A.me[n]) }, { a: 'vzband', t: '10% to 25% a year: ' + aed(A.lo[n]) + NDASH + aed(A.hi[n]) }, { c: 'vzln3', t: 'Money put in: ' + aed(A.dep[n]) }], ylabel: 'AED',
+        read: function (i) { return ['Year ' + i, c.p.rate + '%: ' + aed(A.me[i]), '10%' + NDASH + '25%: ' + aed(A.lo[i]) + NDASH + aed(A.hi[i]), 'Put in ' + aed(A.dep[i])]; },
+        label: aed(A.A0) + ' plus AED ' + A.s + ' a month at ' + c.p.rate + '% a year for ' + n + ' years grows to ' + aed(A.me[n]) + ' (money put in ' + aed(A.dep[n]) + '); at 10% to 25% a year it would be ' + aed(A.lo[n]) + ' to ' + aed(A.hi[n]) + ' (arithmetic, not a promise)' });
+    },
+    table: function (c) {
+      var A = this.calc(c), rows = [], stp = A.n > 20 ? 5 : A.n > 10 ? 2 : 1;
+      for (var y = 1; y <= A.n; y++) if (y % stp === 0 || y === A.n) rows.push(['Year ' + y, aed(A.dep[y]), aed(A.me[y]), aed(A.lo[y]), aed(A.hi[y])]);
+      return { cap: aed(A.A0) + ' plus AED ' + A.s + ' a month', cols: ['After', 'Money put in', c.p.rate + '% a year', '10% a year', '25% a year'], rows: rows, note: 'Arithmetic with a steady return. Real returns go up and down.' };
+    }
+  });
+
+  def('drop-34-aed', {
+    title: 'The plan\u2019s worst drop ({{KEY.plan_maxdd}}) in dirhams',
+    caption: 'What the backtest\u2019s worst fall would do to your money, and the gain needed to get back. A fall needs a bigger gain to undo it, because the gain starts from a smaller amount. The course\u2019s guess for a future drop: {{KEY.forward_dd}}.',
+    source: 'Worst drop {{KEY.plan_maxdd}}: own backtest, net, daily values, {{KEY.period}} ({{KEY.source}}). Gain needed = 1 \u00F7 (1 \u2212 drop) \u2212 1 (arithmetic). Years to recover at 10% and 25% a year: arithmetic. Backtest recovery time: month-end values in data/PLAN_public.js.',
+    needs: ['PLAN_public'], want: ['KEY'],
+    controls: [{ k: 'a0', label: 'Money before the drop', type: 'seg', options: [[1000, 'AED 1,000'], [2500, 'AED 2,500'], [5000, 'AED 5,000']], v: 1000 }],
+    calc: function (c) {
+      var A0 = +c.p.a0 || 1000, d = Math.abs(keyPct('plan_maxdd', -34.0)) / 100, fd = keyPct('forward_dd', -40) , rows = [];
+      [[d, 'The plan\u2019s worst drop'], [0.40, 'A \u221240% drop'], [0.50, 'A \u221250% drop']].forEach(function (z) { var low = A0 * (1 - z[0]); rows.push({ d: z[0], t: z[1], low: low, lost: A0 - low, need: 1 / (1 - z[0]) - 1, y10: Math.log(1 / (1 - z[0])) / Math.log(1.10), y25: Math.log(1 / (1 - z[0])) / Math.log(1.25) }); });
+      var P = planSeries(), rec = null;
+      if (P) { var ep = episodes(P.t, P.eq)[0]; if (ep) rec = { depth: ep.depth, months: ep.rec ? Math.round((ep.rec - ep.peak) / (86400 * 30.44)) : null, peak: ep.peak, rec: ep.rec }; }
+      return { A0: A0, d: d, rows: rows, rec: rec, fd: fd };
+    },
+    build: function (c) {
+      var R = this.calc(c), r0 = R.rows[0], rows = [];
+      rows.push({ head: true, t: 'Your ' + aed(R.A0) + ' and the worst drop in the backtest (' + MINUS + (R.d * 100).toFixed(1) + '%)' });
+      rows.push({ t: 'Before the drop', v: R.A0, txt: aed(R.A0), c: 'vzbar' });
+      rows.push({ t: 'At the bottom', v: r0.low, txt: aed(r0.low) + ' (' + MINUS + aed(r0.lost).replace(MINUS, '') + ')', c: 'vzbar vzneg' });
+      rows.push({ t: 'Gain needed to get back', v: r0.lost, txt: '+' + aed(r0.lost) + ' = +' + (r0.need * 100).toFixed(1) + '%', c: 'vzbar vzpos', note: 'At 10% a year that takes about ' + r0.y10.toFixed(1) + ' years; at 25% a year about ' + r0.y25.toFixed(1) + ' years.' });
+      rows.push({ head: true, t: 'If a bigger drop comes ({{KEY.forward_dd}})' });
+      R.rows.slice(1).forEach(function (z) { rows.push({ t: z.t + ': bottom ' + aed(z.low), v: z.low, txt: 'needs +' + (z.need * 100).toFixed(1) + '%', c: 'vzbar vzneg', note: 'About ' + z.y10.toFixed(1) + ' years at 10% a year, ' + z.y25.toFixed(1) + ' at 25%.' }); });
+      var foot = R.rec ? 'In the backtest (month-end values) the deepest fall was ' + num(R.rec.depth * 100, 1) + '% from ' + ym(R.rec.peak) + (R.rec.rec ? ' and took about ' + R.rec.months + ' months to get back above the old high (' + ym(R.rec.rec) + ').' : '; it had not recovered when the data ends.') : 'Backtest recovery time: unknown (data/PLAN_public.js not loaded).';
+      return barChart({ W: c.W, rows: rows, max: R.A0, valW: 150, foot: foot,
+        label: aed(R.A0) + ' after the plan\u2019s worst drop of ' + MINUS + (R.d * 100).toFixed(1) + '% becomes ' + aed(r0.low) + '; getting back needs +' + (r0.need * 100).toFixed(1) + '%. A ' + MINUS + '40% drop needs +66.7%, a ' + MINUS + '50% drop needs +100%' });
+    },
+    table: function (c) {
+      var R = this.calc(c);
+      return { cap: 'What a drop does to ' + aed(R.A0), cols: ['Drop', 'Bottom', 'Lost', 'Gain needed', 'Years at 10%', 'Years at 25%'],
+        rows: R.rows.map(function (z) { return [MINUS + (z.d * 100).toFixed(1) + '%', aed(z.low), aed(z.lost), '+' + (z.need * 100).toFixed(1) + '%', z.y10.toFixed(1), z.y25.toFixed(1)]; }), note: 'Arithmetic. The worst drop comes from the backtest ({{KEY.source}}).' };
+    }
+  });
+
+
   root.VISUALS = V;
-  root.VISUALS_LIB = { lineChart: lineChart, barChart: barChart, flowChart: flowChart, gridTable: gridTable, version: '2026-12-31' };
+  root.VISUALS_LIB = { lineChart: lineChart, barChart: barChart, flowChart: flowChart, gridTable: gridTable, version: '2027-01-01' };
 })(typeof window !== 'undefined' ? window : this);

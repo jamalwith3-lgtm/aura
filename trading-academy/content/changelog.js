@@ -3,6 +3,12 @@ window.CHANGELOG = [
  {
   "date": "2027-01-01",
   "items": [
+   "New guide sections: Your path at 15 (what you can do now, with a parent, at 18 and at 21), Your AED 1,000 plan (a plan for a small account, with fees in dirhams and a buy-at-AED-500 rule) and Staying safe (scams aimed at teens, why no leverage or day trading, when trading starts to feel like gambling).",
+   "Daily sessions: choose 30, 45 or 60 minutes. Every day now has a core of about 30 minutes and an optional Go deeper part; Today builds your session with a checklist and timer.",
+   "Ask the Academy: a helper on every page (the Ask button or the ? key). It is free, works offline and answers from the course with links. An optional mode uses your own AI key.",
+   "More rewards for learning: about 150 review cards, a mastery map, a weekly boss quiz, a final exam with a printable certificate, daily and weekly quests, a streak freeze and a progress page.",
+   "New charts: growth of AED 1,000 with a savings slider, drops in dirhams, fees by broker, a range of outcomes from history and a compounding calculator. The simulator chart now has a crosshair, last-price line and better zoom.",
+   "Every page now uses the same headline numbers, from data to 31 Dec 2026.",
    "New look: teal and gold colours, a colour for each course week, week tiles with progress, and a preview of each lesson's main diagram on Today.",
    "Rewards for learning: XP for finished lessons, aced quizzes and journal entries, a new level every 500 XP, 15 badges and a short celebration (just a message if you turn off motion). Rewards are never given for trades or profits.",
    "New guide section: The playbook, the plan step by step, with what to expect, the monthly routine in Dubai time, worked examples at $2k, $10k and $50k, risk rules and what not to do.",

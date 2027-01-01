@@ -15,3 +15,6 @@
 13. Video: thumbnail first; the youtube-nocookie iframe loads only after a click.
 14. Charts: canvas, drawn by js/chart.js with theme colours read from CSS variables; up candles hollow, down candles filled.
 15. Layout: top bar + content column (max 1200 px); collapses to one column with a menu button below 720 px; works from 360 px.
+
+
+Run 13 palette (replaces the blue accent above): one teal primary accent; one gold reward colour used only for XP, levels, streaks and badges; nine week colours on week tiles, progress bars, course-day bands and library topic chips; green/red with +/- signs for gains and losses. Rewards are for learning and discipline, never for trades or profits.

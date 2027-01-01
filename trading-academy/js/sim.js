@@ -133,7 +133,7 @@
     }
     function overlays() {
       if (!S.ov) return;
-      chart.setOverlays({ ma: [$('#vMa50').checked ? { vals: S.ov.ma50, color: '--accent' } : null, $('#vMa200').checked ? { vals: S.ov.ma200, color: '--text', dash: true } : null].filter(Boolean),
+      chart.setOverlays({ ma: [$('#vMa50').checked ? { vals: S.ov.ma50, color: '--accent', label: 'MA50' } : null, $('#vMa200').checked ? { vals: S.ov.ma200, color: '--text', dash: true, label: 'MA200' } : null].filter(Boolean),
         trend: $('#vR12').checked ? S.ov.r12 : null, vol: $('#vVol').checked });
     }
     function custVis() { $('#sCustWrap').hidden = $('#sFee').value !== 'custom'; var f = E.FEES[$('#sFee').value]; $('#sFeeNote').textContent = f && f.note ? 'Fee note: ' + f.note : ''; }
@@ -279,7 +279,10 @@
       var lines = [];
       if (a.qty !== 0) { lines.push({ price: a.avg, label: 'entry', color: '--accent' }); if (a.sl) lines.push({ price: a.sl, label: 'stop-loss', color: '--down', dash: true }); if (a.tp) lines.push({ price: a.tp, label: 'take-profit', color: '--up', dash: true }); }
       a.orders.forEach(function (o) { if (o.price) lines.push({ price: o.price, label: o.side + ' ' + o.type, color: '--muted', dash: true }); });
-      chart.setLines(lines); chart.setMarkers(a.fills.map(function (f) { return { i: f.bar, side: f.side, price: f.price, exit: f.reason !== 'order' }; })); chart.draw();
+      chart.setLines(lines); chart.setMarkers(a.fills.map(function (f) { // tooltips: what, how much, at what price, fee and why
+        var why = { order: '', sl: 'stop-loss hit', tp: 'take-profit hit', liq: 'liquidated', liquidation: 'liquidated', close: 'closed' }[f.reason];
+        var tip = [(f.side === 'buy' ? 'Buy ' : 'Sell ') + qtyText(Math.abs(f.qty)) + ' at ' + P(f.price), 'Fee ' + F.money(f.fee || 0, 2) + (why ? ' \u00B7 ' + why : (f.reason && f.reason !== 'order' ? ' \u00B7 ' + f.reason : ''))];
+        return { i: f.bar, side: f.side, price: f.price, exit: f.reason !== 'order', tip: tip }; })); chart.draw();
       $('#pos').innerHTML = a.qty === 0 ? '<p class="muted">Flat (no position).</p>' :
         '<table class="dense kvt"><tr><th scope="row">Side</th><td>' + (a.qty > 0 ? 'Long' : 'Short') + '</td></tr><tr><th scope="row">Size</th><td class="num r">' + qtyText(Math.abs(a.qty)) + '</td></tr><tr><th scope="row">Average entry</th><td class="num r">' + P(a.avg) + '</td></tr>' +
         '<tr><th scope="row">Notional now</th><td class="num r">' + F.money(Math.abs(a.qty) * last, 0) + ' (' + F.num(Math.abs(a.qty) * last / eq, 2) + 'x)</td></tr>' +

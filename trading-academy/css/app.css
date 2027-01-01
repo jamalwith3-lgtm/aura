@@ -549,3 +549,37 @@ details.vsrc > summary b { color: var(--accent); font-weight: 600; }
 .hprev .vbody { max-height: 340px; overflow: hidden; }
 .dash:has(.hero.has-prev) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 720px) { .hprev .vbody { max-height: 220px; } }
+
+/* ---- run 7 (S9): helper button, today's session, quests, paths, core and deeper parts ---- */
+.helpbtn span { font-weight: 700; font-size: 17px; line-height: 1; }
+.sess .sessgrid { display: grid; grid-template-columns: minmax(170px, 220px) 1fr; gap: var(--s4); align-items: start; }
+.timer { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
+.tmout { font-size: 34px; font-weight: 700; line-height: 1.1; }
+.checklist { display: flex; flex-direction: column; gap: var(--s1); margin: 0; }
+.checklist li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s2); align-items: start; padding: var(--s2); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.checklist li.core { border-left: 4px solid var(--accent); }
+.checklist li.on { background: var(--accent-soft); }
+.checklist li input { margin-top: 3px; width: 18px; height: 18px; }
+.checklist label { display: flex; flex-direction: column; gap: 2px; cursor: pointer; min-width: 0; }
+.checklist .ct { font-weight: 600; }
+.checklist .cs { overflow-wrap: anywhere; }
+.qlist, .plinks { display: flex; flex-direction: column; gap: var(--s2); margin: 0; }
+.qlist li { display: grid; grid-template-columns: 22px 1fr; gap: var(--s2); align-items: start; }
+.qmark { width: 20px; height: 20px; border: 2px solid var(--line); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.qlist li.on .qmark { border-color: var(--gold); background: var(--gold); color: var(--gold-ink); }
+.qlist li.on .qmark .ic { width: 14px; height: 14px; }
+.plinks li { display: flex; flex-direction: column; gap: 2px; padding-left: var(--s3); border-left: 3px solid var(--accent); }
+.plinks a { font-weight: 600; }
+.partnav { margin: 0 0 var(--s3); }
+.part { margin: 0 0 var(--s4); padding-top: var(--s2); border-top: 3px solid var(--wc, var(--accent)); }
+.part.deeper { border-top-style: dashed; }
+.parthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); margin-bottom: var(--s3); }
+.parthead h2 { margin: 0; }
+.pmin { font-size: 14px; font-weight: 400; color: var(--muted); }
+.part:focus { outline: none; }
+.teach textarea { width: 100%; margin-top: var(--s2); }
+.panel.locked { opacity: .85; border-style: dashed; }
+.stack { display: flex; flex-direction: column; gap: var(--s2); align-items: flex-start; }
+@media (max-width: 700px) { .sess .sessgrid { grid-template-columns: 1fr; } .tmout { font-size: 28px; } }
+/* QA2: long URLs and words in lesson, guide and source lists wrap instead of widening the page on phones */
+main p, main li, main dd, main figcaption, main blockquote { overflow-wrap: break-word; }

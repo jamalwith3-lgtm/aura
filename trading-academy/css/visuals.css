@@ -83,3 +83,19 @@
 /* D1: month bands drawn as adjacent rects showed hairline seams; stacked areas get a panel-coloured edge so adjacent fills separate in both themes */
 .vz .vzband { shape-rendering: crispEdges; }
 .vz .vzsep { fill: none; stroke: var(--panel); stroke-width: 1.5; stroke-linejoin: round; }
+/* run 7 (V2): AED visuals: Nasdaq line, fan bands, "show the numbers" tables */
+.vz .vzlnq { fill: none; stroke: var(--w4, var(--muted)); stroke-width: 1.5; stroke-linejoin: round; }
+.vz .vzfan1 { fill: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.vz .vzfan2 { fill: color-mix(in srgb, var(--accent) 32%, var(--panel)); }
+.vztw { margin-top: var(--s2); }
+.vztb { font: inherit; font-size: 13px; min-height: 32px; padding: 2px var(--s3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--text); cursor: pointer; }
+.vztb:hover { background: var(--hover); }
+.vztb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vztsc { overflow-x: auto; margin-top: var(--s2); -webkit-overflow-scrolling: touch; }
+.vzt { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+.vzt caption { text-align: left; font-weight: 600; padding: 0 0 var(--s1); color: var(--text); }
+.vzt th, .vzt td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.vzt thead th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.vzt td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vzt tbody th { font-weight: 500; }
+.vztn { margin: var(--s1) 0 0; }
