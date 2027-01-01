@@ -15,11 +15,13 @@ const which = scheduled ? ((process.env.CRON || '').split(' ')[1] === '3' ? 'mor
 const [owner = '', repo = ''] = (process.env.REPO || '').split('/');
 const subject = owner && repo ? 'https://' + owner.toLowerCase() + '.github.io/' + repo + '/' : 'mailto:reminders@example.com';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const NOW = () => (process.env.NOW ? new Date(process.env.NOW) : new Date()); // NOW is only set by tests
 (async () => {
   if (scheduled) {
-    const now = new Date(), target = new Date(now); target.setUTCHours(TARGET_UTC[which], 0, 0, 0);
+    const now = NOW(), target = new Date(now); target.setUTCHours(TARGET_UTC[which], 0, 0, 0);
     const wait = target - now;
     if (wait < -3 * 3600e3) { console.log('Started too late today, skipping.'); return; }
+    if (wait > 90 * 60e3) { console.log('Not due yet, skipping.'); return; }
     if (wait > 0) await sleep(wait);
   }
   webpush.setVapidDetails(subject, cfg.pub, cfg.priv);
