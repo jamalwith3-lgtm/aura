@@ -1,7 +1,7 @@
 /* Aura content. Plain data only. */
 var D = window.D = {};
 D.levels = [
-  {n:'Static', xp:0, o1:'#E5E7EB', o2:'#64748B'},
+  {n:'Static', xp:0, o1:'#F1F5F9', o2:'#7C8DB5'},
   {n:'Signal', xp:150, o1:'#7DB4FF', o2:'#1D4ED8'},
   {n:'Current', xp:450, o1:'#5EEAD4', o2:'#0F766E'},
   {n:'Pulse', xp:1000, o1:'#C4B5FD', o2:'#6D28D9'},
@@ -160,7 +160,7 @@ D.cards.loud = {t:'Loud Head', a:'Your head won\'t stop talking', ev:'strong', x
      'Introvert means you recharge alone. Social anxiety means you fear judgment. If you have fun once you get out of your head, the problem was the loud head, not who you are.'], why:['selffocus', 'safety']};
 /* SOS: what's happening right now. Neutral words only. */
 D.sit = [
-  {id:'feed', t:'Scrolling and something showed up', s:'X, TikTok, Instagram, anywhere', ic:'wave', c:'#F472B6'},
+  {id:'feed', t:'Scrolling and something showed up', s:'X, Reddit, TikTok, anywhere', ic:'wave', c:'#F472B6'},
   {id:'mid', t:'Already started', s:'It\'s not too late to stop', ic:'reset', c:'#FB923C'},
   {id:'urge', t:'The urge hit out of nowhere', s:'No trigger, just the pull', ic:'flame', c:'#A78BFA'},
   {id:'bed', t:'In bed, can\'t sleep', s:'Late night, phone in hand', ic:'moon', c:'#818CF8'},
@@ -187,13 +187,14 @@ D.moves = [
 ];
 D.moveById = {}; D.moves.forEach(function(x){ D.moveById[x.id] = x; });
 D.nrg = [['No effort', '#5EEAD4'], ['Low effort', '#60A5FA'], ['Some effort', '#FBBF24'], ['Full effort', '#FB923C']];
-D.apps = ['X', 'TikTok', 'Instagram', 'Snapchat', 'Browser', 'Nothing'];
+D.apps = ['X', 'Reddit', 'TikTok', 'Instagram', 'Snapchat', 'Browser', 'Nothing'];
 D.texts = ['yo what you doing', 'send me a meme', 'wanna play later?', 'bro I\'m bored, talk to me'];
 /* Phone lockdown: make the trap harder to reach. ev: street = useful, not formally tested. */
 D.shield = {
   ios:[
     {id:'adult', t:'Block adult websites', h:'Settings > Screen Time > Content & Privacy Restrictions (turn on) > App Store, Media, Web & Games > Web Content > Limit Adult Websites.'},
     {id:'xsens', t:'Hide sensitive media on X', h:'X > Settings and privacy > Privacy and safety > Content you see > turn off "Display media that may contain sensitive content".'},
+    {id:'reddit', t:'Turn off mature content on Reddit', h:'Reddit > your profile icon > Settings > turn off "Show mature content (I\'m over 18)". Keep "Blur mature images" on, and mute the communities that get you.'},
     {id:'down', t:'Downtime at night', h:'Settings > Screen Time > Downtime > Scheduled, 11 PM to 7 AM. Leave only Phone and Messages allowed.'},
     {id:'limit', t:'30-minute limit on X and TikTok', h:'Settings > Screen Time > App Limits > Add Limit > pick X and TikTok > 30 min.'},
     {id:'gray', t:'Gray screen in one click', h:'Settings > Accessibility > Accessibility Shortcut > Color Filters. Triple-click the side button and the screen turns gray. A gray feed is boring.'},
@@ -203,6 +204,7 @@ D.shield = {
   android:[
     {id:'dns', t:'Block adult websites', h:'Settings > search "Private DNS" > Private DNS provider hostname > type family.cloudflare-dns.com > Save. It blocks adult sites on the whole phone.'},
     {id:'xsens', t:'Hide sensitive media on X', h:'X > Settings and privacy > Privacy and safety > Content you see > turn off "Display media that may contain sensitive content".'},
+    {id:'reddit', t:'Turn off mature content on Reddit', h:'Reddit > your profile icon > Settings > turn off "Show mature content (I\'m over 18)". Keep "Blur mature images" on, and mute the communities that get you.'},
     {id:'down', t:'Bedtime mode at night', h:'Settings > Digital Wellbeing > Bedtime mode > 11 PM to 7 AM, with grayscale and Do Not Disturb on.'},
     {id:'limit', t:'30-minute timer on X and TikTok', h:'Settings > Digital Wellbeing > Dashboard > X, then TikTok > App timer > 30 min.'},
     {id:'charger', t:'Move the charger out of arm\'s reach', h:'Can\'t leave the phone outside the room? Plug the charger in across the room, so grabbing it means getting up. Your Memory Anchor, upgraded.'},

@@ -85,7 +85,7 @@ SOS.pattern = function(){
 SOS.fin = function(){
   var ws = S.waveStats(), f = UI.flow;
   var proof = ws ? '<p class="small">Wave Proof: across ' + ws.n + ' urge' + (ws.n > 1 ? 's' : '') + ', strength dropped ' + ws.drop + ' points on average. Longest ride: ' + SOS.mmss(ws.longest) + '.</p>' : '';
-  var feed = f.sit === 'feed' || ['X', 'TikTok', 'Instagram', 'Snapchat', 'Browser'].indexOf(f.app) > -1, n = Rs.shieldDone(), m = Rs.shieldList().length;
+  var feed = f.sit === 'feed' || ['X', 'Reddit', 'TikTok', 'Instagram', 'Snapchat', 'Browser'].indexOf(f.app) > -1, n = Rs.shieldDone(), m = Rs.shieldList().length;
   var lock = feed && n < m ? '<a class="card tight row" href="#/reset/shield" style="gap:12px;color:inherit;text-decoration:none;text-align:left">' + D.tile('check', '#FB923C') + '<div class="grow"><b>Stop it showing up</b><div class="small faint">Lock down your phone · ' + n + ' of ' + m + ' done</div></div>' + UI.icon('right') + '</a>' : '';
   return UI.done({t:f.end === 'partway' ? 'Stopped partway. That counts.' : 'Urge surfed. That\'s a rep.', s:(f.end === 'partway' ? 'You hit the brakes mid-way. That\'s the hardest place to stop' : 'You felt it, named it, and rode it out') + (f.reps ? ', with ' + f.reps + ' pushups' : '') + '.', xp:D.xp.urge, extra:lock + proof + SOS.pattern(), c1:'#A78BFA', c2:'#6366F1'});
 };
@@ -109,7 +109,7 @@ SOS.sitView = function(){
   return '<div class="stack">' + UI.top('SOS', '#/today', UI.why(['urgesurf', 'labeling'], 'Why')) +
     '<div class="stack-s"><span class="label">Step 1 · What\'s happening</span><h1>What\'s happening right now?</h1><p>Tap the closest one. It stays on this phone.</p></div>' +
     '<div class="opts">' + D.sit.map(function(x){ return SOS.opt(x, 'sit'); }).join('') + '</div>' +
-    '<a class="btn ghost block" href="#/reset/tire">Already slipped? Patch the tire</a>' + SOS.dots(1) + '</div>';
+    '<div class="grid2"><a class="btn ghost" href="#/reset/tire">Already slipped?</a><a class="btn ghost" href="#/ask">Just a question?</a></div>' + SOS.dots(1) + '</div>';
 };
 UI.act('sit', function(el){ UI.flow.sit = el.dataset.v; UI.step({s:'first'}); });
 SOS.firstView = function(){

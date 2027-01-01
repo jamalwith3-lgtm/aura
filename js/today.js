@@ -6,7 +6,7 @@ Today.PH = ['Monk', 'Social', 'Recovery', 'Review'];
 Today.rings = function(){
   var lv = S.level(S.d.xp), out = '';
   RW.daily().forEach(function(it, i){ var r = Today.R[i], C = (2 * Math.PI * r).toFixed(1), col = (D.look[it.id] || [0, '#5EEAD4'])[1], on = S.doneToday(it.done);
-    out += '<circle cx="100" cy="100" r="' + r + '" stroke="' + col + '" class="rt"/>' + (on ? '<circle cx="100" cy="100" r="' + r + '" stroke="' + col + '" class="rf' + (Today.just(it.done) ? ' just' : '') + '" style="--c:' + C + ';color:' + col + ';animation-delay:' + (0.15 + i * 0.12).toFixed(2) + 's"/>' : ''); });
+    out += '<circle cx="100" cy="100" r="' + r + '" stroke="' + col + '" class="rt"/><circle cx="100" cy="100" r="' + r + '" stroke="' + col + '" class="sw" style="stroke-dasharray:' + (C * 0.14).toFixed(1) + ' ' + C + ';--n:-' + C + ';color:' + col + ';animation-delay:' + (i * 0.1).toFixed(2) + 's"/>' + (on ? '<circle cx="100" cy="100" r="' + r + '" stroke="' + col + '" class="rf' + (Today.just(it.done) ? ' just' : '') + '" style="--c:' + C + ';color:' + col + ';animation-delay:' + (0.15 + i * 0.12).toFixed(2) + 's"/>' : ''); });
   return '<div class="rings"><svg viewBox="0 0 200 200" aria-hidden="true">' + out + '</svg><div class="orb" style="--o1:' + lv.o1 + ';--o2:' + lv.o2 + ';--bright:' + S.bright().toFixed(2) + '"></div></div>';
 };
 Today.legend = function(){
@@ -111,11 +111,18 @@ Today.remind = function(){ var ps = window.P ? P.status() : 'off'; if (ps === 'o
 Today.win = function(){ var n = window.WN ? WN.today().length : 0;
   return '<a class="card tight row" href="#/social/win" style="gap:12px;color:inherit;text-decoration:none">' + D.tile('spark', '#F472B6') +
     '<div class="grow"><b>Went out? Log a win</b><div class="small faint">+' + D.xp.win + ' XP for each real-life rep' + (n ? ' · ' + n + ' today' : '') + '</div></div>' + UI.icon('right') + '</a>'; };
+Today.askEx = ['What happens if I slip?', 'How do I start talking to a girl?', 'Why do I get attached so fast?', 'What happens if I stop?', 'My head won\'t stop talking'];
+Today.ask = function(){ var d = new Date(), ex = Today.askEx[(d.getDate() + d.getHours()) % Today.askEx.length];
+  return '<a class="askbar" href="#/ask">' + D.tile('spark', '#A855F7') + '<span class="grow"><b>Ask Aura</b><span class="small faint">"' + UI.esc(ex) + '"</span></span>' + UI.icon('right') + '</a>'; };
+Today.duo = function(){ var n = window.WN ? WN.today().length : 0, nx = RW.next();
+  var win = '<a class="card tap tight stack-s" href="#/social/win" style="display:block;color:inherit;text-decoration:none">' + D.tile('spark', '#F472B6') + '<b style="display:block;font-size:14px">Log a win</b><span class="small faint">' + (n ? n + ' today · ' : '') + '+5 XP each</span></a>';
+  var bd = nx ? '<a class="card tap tight stack-s" href="#/badges" style="display:block;color:inherit;text-decoration:none"><span class="medal-sm" style="--bc:' + nx.b.c + '">' + UI.icon(nx.b.ic) + '</span><b style="display:block;font-size:14px">Next badge: ' + UI.esc(nx.b.n) + '</b><div class="bar" style="height:5px"><i style="width:' + Math.round(nx.p * 100) + '%"></i></div></a>' : '';
+  return '<div class="grid2">' + win + bd + '</div>'; };
 Today.view = function(){
   var q = Today.quote(), date = new Date().toLocaleDateString('en', {weekday:'long', month:'short', day:'numeric'}), late = S.hour() >= 21, nx = Today.nextCard();
   return '<div class="top" style="align-items:flex-start"><div><span class="label">' + date + '</span><h1 style="margin-top:2px">' + Today.greet() + '</h1></div>' + Today.avatar() + '</div>' +
-    '<div class="stack">' + Today.install() + (late ? nx : '') + Today.hero() + Today.offer() + (late ? '' : nx) + Today.radar() + Today.wrappedCard() +
-    Today.daily() + Today.remind() + Today.win() + Today.badge() + Today.pills() + Today.phases() +
+    '<div class="stack">' + Today.install() + (late ? nx : '') + Today.hero() + Today.offer() + (late ? '' : nx) + Today.ask() + Today.radar() + Today.wrappedCard() +
+    Today.daily() + Today.remind() + Today.duo() + Today.pills() + Today.phases() +
     '<p class="small faint center" style="padding:2px 10px">"' + UI.esc(q[0]) + '" · ' + UI.esc(q[1]) + '</p></div>';
 };
 UI.route('today', function(){ return S.isLow() ? Modes.low() : Today.view(); });

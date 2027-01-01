@@ -131,7 +131,7 @@ UI.act('why', function(el){
 });
 UI.act('copy', function(el){ UI.copy(el.dataset.text); });
 UI.act('menu', function(){
-  var items = [['#/profile','user','Profile','Stats, badges, everything'], ['#/review','moon','The Evening Review','9:00 PM'], ['#/low/on','battery','Low Battery Mode','Dead day? Shrink everything to 60 seconds'],
+  var items = [['#/ask','spark','Ask Aura','Questions, answered privately'], ['#/profile','user','Profile','Stats, badges, everything'], ['#/review','moon','The Evening Review','9:00 PM'], ['#/low/on','battery','Low Battery Mode','Dead day? Shrink everything to 60 seconds'],
     ['#/night','moon','4 AM Mode','Late-night screen'], ['#/letter','pen','Cold-State Letter','A message from calm you'], ['#/reminders','bell','Reminders','8 AM and 9 PM, discreet'],
     ['#/badges','spark','Badges','What you\'ve earned'], ['#/why','book','Why It Works','The research library'], ['#/wrapped','spark','Aura Wrapped','Your month in slides'],
     ['#/heavy','life','If It Gets Heavy',''], ['#/settings','sliders','Settings','Name, PIN, backup']];

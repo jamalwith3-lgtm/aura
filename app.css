@@ -372,3 +372,38 @@ canvas.confetti{position:fixed;inset:0;width:100vw;height:100vh;z-index:80;point
 .toast.badge-toast .medal{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--bc) 70%,#fff 10%),color-mix(in srgb,var(--bc) 30%,#000))}
 .toast.badge-toast .medal svg.i{width:17px;height:17px;stroke:#fff}
 .toast.badge-toast small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+/* v8: opening rings */
+.rings .rt{opacity:.22}
+.rings .sw{opacity:0;stroke-dashoffset:0;animation:sweep 1.5s var(--ease) both;filter:drop-shadow(0 0 6px currentColor)}
+@keyframes sweep{0%{opacity:0;stroke-dashoffset:0}15%{opacity:.95}100%{opacity:0;stroke-dashoffset:var(--n)}}
+.screen.still .rings .sw{display:none}
+.screen:not(.still) .rings .orb{animation:orbIn .9s var(--ease) both,breathe 10s .9s ease-in-out infinite}
+@keyframes orbIn{from{transform:scale(.55);opacity:0}}
+.rings .orb::before{background:conic-gradient(from 0deg,transparent,var(--o1),transparent 22%,#22D3EE,transparent 45%,var(--o2),transparent 65%,#EC4899,transparent 88%);opacity:.6}
+/* v8: Ask Aura */
+.askbar{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 14px 8px 10px;border-radius:18px;color:var(--fg);text-decoration:none;background:linear-gradient(135deg,rgba(168,85,247,.16),rgba(34,211,238,.08));border:1px solid rgba(168,85,247,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.askbar b{display:block;font-size:15px}.askbar .small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
+.askbar > svg.i{color:var(--faint)}
+.medal-sm{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--bc) 70%,#fff 10%),color-mix(in srgb,var(--bc) 30%,#000));box-shadow:0 0 14px -4px var(--bc)}
+.medal-sm svg.i{width:18px;height:18px;stroke:#fff}
+.pill.on{background:linear-gradient(135deg,var(--p1),var(--p2));border-color:transparent;color:#fff}
+.qchips{display:flex;flex-wrap:wrap;gap:6px}
+.qchip{min-height:36px;padding:7px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--fg);font:inherit;font-size:13px;font-weight:600;line-height:1.3;text-align:left;cursor:pointer}
+.qchip:active{transform:scale(.97)}
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:11px 14px;border-radius:18px;font-size:15px;line-height:1.45}
+.msg.new{animation:msgIn .32s var(--ease) both}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}}
+.msg.me{align-self:flex-end;color:#fff;background:linear-gradient(135deg,var(--p1),var(--p2));border-bottom-right-radius:6px;box-shadow:0 8px 20px -12px var(--p2)}
+.msg.ai{align-self:flex-start;background:rgba(255,255,255,.07);border:1px solid var(--line2);border-bottom-left-radius:6px}
+.msg.ai p{color:var(--fg)}.msg.ai p+p{margin-top:8px}
+.msg.alert{border-color:rgba(249,168,212,.6);background:rgba(244,114,182,.1)}
+.msg .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.typing{display:inline-flex;gap:5px;padding:14px 16px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--dim);animation:dot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{opacity:.3;transform:none}40%{opacity:1;transform:translateY(-3px)}}
+.composer{position:sticky;bottom:calc(76px + var(--safe-b));z-index:5;display:flex;gap:8px;padding:6px;border-radius:20px;background:rgba(14,14,22,.92);border:1px solid var(--line2);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 12px 30px -14px rgba(0,0,0,.8)}
+.composer input{flex:1;min-height:44px;border:0;background:transparent;padding:0 10px}
+.composer .send{flex:none;width:44px;height:44px;border-radius:14px;border:0;display:grid;place-items:center;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--p1),var(--p2))}
+/* v8 fix: clip sideways overflow without turning body into a scroll box, so the pinned Ask composer works */
+html,body{overflow-x:clip}
