@@ -9,11 +9,11 @@ D.levels = [
 ];
 /* Fixed rewards, always shown before you start. */
 D.xp = {min1:10, cloud1:10, cloud5:20, cloud10:30, sigh:20, ground:10, urge:25, mission:20, missionAwk:40,
-  missing:20, burn:10, review:15, slower:5, amor:10, three:5, mirror:5, ego:5, ford:5, walk:5, plan:10, game:5, letter:10, identity:5, day:25, crush:15, cup:5, win:5, loud:5};
+  missing:20, burn:10, review:15, slower:5, amor:10, three:5, mirror:5, ego:5, ford:5, walk:5, plan:10, game:5, letter:10, identity:5, day:25, crush:15, cup:5, win:5, loud:5, shield:10};
 D.toolNames = {min1:'1-Minute Minimum', cloud1:'Cloud Watching', cloud5:'Cloud Watching', cloud10:'Cloud Watching', sigh:'Cyclic Sighing',
   ground:'5-4-3-2-1 Grounding', urge:'Urge surfed', mission:'Social mission', missionAwk:'Social mission', missing:'Missing her, handled',
   burn:'Released the shame', review:'Evening Review', slower:'Speak 10% Slower', amor:'Amor Fati', three:'3-Second Rule', mirror:'Mirror Rule',
-  ego:'Ego Shield check', ford:'F.O.R.D.', walk:'The Walk-Away', plan:'If-then plan', game:'Block game', letter:'Cold-State Letter', identity:'Who am I now?', day:'Full day bonus', crush:'Crush Check', cup:'Attention Cup', win:'Logged a win', loud:'Loud Head'};
+  ego:'Ego Shield check', ford:'F.O.R.D.', walk:'The Walk-Away', plan:'If-then plan', game:'Block game', letter:'Cold-State Letter', identity:'Who am I now?', day:'Full day bonus', crush:'Crush Check', cup:'Attention Cup', win:'Logged a win', loud:'Loud Head', shield:'Phone lockdown'};
 /* His Deep Aura Master Blueprint. f: d = Daily, w = When it happens. done: XP tool ids that tick it. */
 D.phases = [
   {n:'Phase 1: The Monk Practice', s:'Internal Anchor', items:[
@@ -84,7 +84,8 @@ D.followups = ['Wait, how did that happen?', "What's that like?", 'Why that one?
 D.replies = ['yo my bad, just saw this', 'haha facts. long week, catch up tmrw?', "can't rn but I'm down another time",
   'sorry for the late reply, been on low battery', "lol late to this but yes", "all good, what's up?"];
 D.planFor = {
-  late:'If it\'s after 11 PM, then my phone charges outside my room.',
+  late:'If it\'s after 11 PM, then my phone goes out of arm\'s reach.',
+  feed:'If something shows up on my feed, then I close the app and put the phone down.',
   Lonely:'If I feel lonely, then I text one friend before anything else.',
   Bored:'If I\'m bored, then I hit SOS and pick a game with a stop time.',
   Tired:'If I\'m wiped out, then I go to sleep instead of scrolling.',
@@ -157,3 +158,54 @@ D.cards.loud = {t:'Loud Head', a:'Your head won\'t stop talking', ev:'strong', x
   b:['A head that narrates everything while you talk is called self-focused attention. It\'s the engine of social anxiety, not proof you\'re an introvert.',
      'Flip the spotlight outward. Notice 3 things about them: what they just said, their face, something they\'re holding. When you catch yourself narrating, go back to them.',
      'Introvert means you recharge alone. Social anxiety means you fear judgment. If you have fun once you get out of your head, the problem was the loud head, not who you are.'], why:['selffocus', 'safety']};
+/* SOS: what's happening right now. Neutral words only. */
+D.sit = [
+  {id:'feed', t:'Scrolling and something showed up', s:'X, TikTok, Instagram, anywhere', ic:'wave', c:'#F472B6'},
+  {id:'mid', t:'Already started', s:'It\'s not too late to stop', ic:'reset', c:'#FB923C'},
+  {id:'urge', t:'The urge hit out of nowhere', s:'No trigger, just the pull', ic:'flame', c:'#A78BFA'},
+  {id:'bed', t:'In bed, can\'t sleep', s:'Late night, phone in hand', ic:'moon', c:'#818CF8'},
+  {id:'mood', t:'Bored, lonely or stressed', s:'Looking for a quick escape', ic:'calm', c:'#38BDF8'},
+  {id:'her', t:'Thinking about her', s:'The ex pull', ic:'heart', c:'#F9A8D4'}
+];
+D.sitById = {}; D.sit.forEach(function(x){ D.sitById[x.id] = x; });
+D.first = {
+  feed:{t:'Close the app. Right now.', b:['Close it. Don\'t scroll back to find it.', 'Phone face down, or better, out of reach.', 'Say it out loud: "Feed trap. Not today."'], btn:'Closed it'},
+  mid:{t:'You can still stop. That\'s the whole win.', b:['Close whatever is on the screen first.', 'Stand up and turn the light on.', 'Leave the room for 2 minutes. Water, bathroom, anything.'], note:'Stopping partway counts as an urge surfed. If you don\'t stop, it\'s a flat tire, not the end.', btn:'Closed it'},
+  urge:{t:'Urges are normal. You don\'t have to act on this one.', b:['Get the phone out of your hand.', 'Sit up or stand up. Change your position.', 'It rises, peaks, and falls. You just ride it.'], note:'Having urges at your age is normal. You\'re training out the autopilot, not your body.', btn:'Next'},
+  bed:{t:'Late night is the trap. Make the phone hard to reach.', b:['Put the phone on the floor, across the room if you can.', 'Too tired to get up? Screen down and out of arm\'s reach still works.', 'Breathe to sleep instead of scrolling.'], btn:'Next', alt:['#/calm/sigh/night', 'Breathe to sleep']},
+  mood:{t:'Your brain wants an escape, not this.', b:['Name the feeling on the next screen.', 'Then pick an escape that doesn\'t cost you: a game, music, a friend.'], btn:'Next'},
+  her:{t:'The pull is a craving. It passes.', b:['Missing her lights up the same craving system.', 'Use Missing her, or ride it out here.'], btn:'Ride it out here', alt:['#/unlearn/missing', 'Open Missing her']}
+};
+/* SOS moves, from no effort to full effort. */
+D.moves = [
+  {id:'lazy', t:'Stay in bed and breathe', s:'Don\'t move. 90 seconds of slow breathing', e:0, ic:'calm', c:'#818CF8'},
+  {id:'game', t:'Block Drop', s:'3 minutes. Keeps your eyes busy', e:1, ic:'spark', c:'#A78BFA'},
+  {id:'text', t:'Text someone', s:'Anyone. A meme counts', e:1, ic:'social', c:'#60A5FA'},
+  {id:'out', t:'Leave the room', s:'2 minutes. Leave the phone behind', e:2, ic:'right', c:'#5EEAD4'},
+  {id:'cold', t:'Cold water on your face', s:'30 seconds. Slows your heart', e:2, ic:'wave', c:'#38BDF8'},
+  {id:'push', t:'Pushups', s:'90 seconds, as many as you can', e:3, ic:'flame', c:'#FB923C'}
+];
+D.moveById = {}; D.moves.forEach(function(x){ D.moveById[x.id] = x; });
+D.nrg = [['No effort', '#5EEAD4'], ['Low effort', '#60A5FA'], ['Some effort', '#FBBF24'], ['Full effort', '#FB923C']];
+D.apps = ['X', 'TikTok', 'Instagram', 'Snapchat', 'Browser', 'Nothing'];
+D.texts = ['yo what you doing', 'send me a meme', 'wanna play later?', 'bro I\'m bored, talk to me'];
+/* Phone lockdown: make the trap harder to reach. ev: street = useful, not formally tested. */
+D.shield = {
+  ios:[
+    {id:'adult', t:'Block adult websites', h:'Settings > Screen Time > Content & Privacy Restrictions (turn on) > App Store, Media, Web & Games > Web Content > Limit Adult Websites.'},
+    {id:'xsens', t:'Hide sensitive media on X', h:'X > Settings and privacy > Privacy and safety > Content you see > turn off "Display media that may contain sensitive content".'},
+    {id:'down', t:'Downtime at night', h:'Settings > Screen Time > Downtime > Scheduled, 11 PM to 7 AM. Leave only Phone and Messages allowed.'},
+    {id:'limit', t:'30-minute limit on X and TikTok', h:'Settings > Screen Time > App Limits > Add Limit > pick X and TikTok > 30 min.'},
+    {id:'gray', t:'Gray screen in one click', h:'Settings > Accessibility > Accessibility Shortcut > Color Filters. Triple-click the side button and the screen turns gray. A gray feed is boring.'},
+    {id:'charger', t:'Move the charger out of arm\'s reach', h:'Can\'t leave the phone outside the room? Plug the charger in across the room, so grabbing it means getting up. Your Memory Anchor, upgraded.'},
+    {id:'code', t:'Use a Screen Time code you won\'t remember', h:'Settings > Screen Time > Lock Screen Time Settings. Type random digits, write them on paper, and put the paper somewhere annoying.'}
+  ],
+  android:[
+    {id:'dns', t:'Block adult websites', h:'Settings > search "Private DNS" > Private DNS provider hostname > type family.cloudflare-dns.com > Save. It blocks adult sites on the whole phone.'},
+    {id:'xsens', t:'Hide sensitive media on X', h:'X > Settings and privacy > Privacy and safety > Content you see > turn off "Display media that may contain sensitive content".'},
+    {id:'down', t:'Bedtime mode at night', h:'Settings > Digital Wellbeing > Bedtime mode > 11 PM to 7 AM, with grayscale and Do Not Disturb on.'},
+    {id:'limit', t:'30-minute timer on X and TikTok', h:'Settings > Digital Wellbeing > Dashboard > X, then TikTok > App timer > 30 min.'},
+    {id:'charger', t:'Move the charger out of arm\'s reach', h:'Can\'t leave the phone outside the room? Plug the charger in across the room, so grabbing it means getting up. Your Memory Anchor, upgraded.'},
+    {id:'code', t:'Lock it with a code you won\'t remember', h:'Set a Digital Wellbeing or app-lock PIN of random digits. Write it on paper and put the paper somewhere annoying.'}
+  ]
+};

@@ -6,7 +6,7 @@ Modes.low = function(){
   return {theme:'low', nav:false, html:'<div class="stack"><div class="top" style="align-items:flex-start"><div><span class="label">' + UI.icon('battery') + ' Low Battery Mode</span><h1 style="margin-top:4px">One job today.</h1></div><button class="icon-btn" data-a="menu" aria-label="Menu">' + UI.icon('menu') + '</button></div>' +
     '<a class="card hero glow stack-s" href="#/minimum" style="display:block;color:inherit;text-decoration:none"><span class="label">The 1-Minute Minimum</span><h2>' + (done ? 'Done. Today counts.' : 'Sit on the floor for 60 seconds.') + '</h2><p class="small">' + (done ? 'That was a full practice day. Everything else is optional.' : 'Five slow breaths. That counts as a full practice day.') + '</p>' + (done ? '' : '<span class="btn primary block" style="margin-top:8px">Start 60 seconds ' + UI.xpTag('min1') + '</span>') + '</a>' +
     c('Rest is allowed.', 'Your brain is doing repair work. Low effort is the plan today, not a failure of it.') +
-    '<div class="card stack-s"><h3>Gaming is allowed today. Pick a stop time.</h3><div class="row"><input type="time" id="stopT" value="' + stop + '" aria-label="Stop time"><button class="btn sm" data-a="stopSave">Set</button></div>' + (stop ? '<p class="small">Stop at ' + Modes.t12(stop) + '. Then phone outside the room.</p>' : '') + '</div>' +
+    '<div class="card stack-s"><h3>Gaming is allowed today. Pick a stop time.</h3><div class="row"><input type="time" id="stopT" value="' + stop + '" aria-label="Stop time"><button class="btn sm" data-a="stopSave">Set</button></div>' + (stop ? '<p class="small">Stop at ' + Modes.t12(stop) + '. Then phone out of reach.</p>' : '') + '</div>' +
     c('TikTok stays closed.', 'The endless scroll is the same search-for-novelty loop. Games with a stop time, yes. Feeds, no.') +
     '<button class="btn ghost block" data-a="lowOff">Back to the full app</button><p class="small faint center">Low Battery Mode switches off by itself tomorrow.</p></div>'};
 };
@@ -30,7 +30,8 @@ UI.route('night', function(){
   return {theme:'night', nav:false, html:'<div class="stack-l"><div class="top"><span class="label">' + UI.icon('moon') + ' 4 AM Mode</span>' + UI.why(['sleep', 'teensleep'], 'Why') + '</div>' +
     '<div class="stack"><h1>This is 4 AM brain.</h1><p style="font-size:17px">After a night without sleep, the brain\'s alarm system reacts about 60% more strongly to bad stuff. Don\'t trust big conclusions right now.</p></div>' + SOS.letter() +
     '<div class="stack-s"><a class="btn primary block lg" href="#/calm/sigh/night" style="background:linear-gradient(135deg,#1E3A8A,#312E81)">' + UI.icon('moon') + ' Breathe to sleep</a>' +
-    '<button class="btn block lg" data-a="phoneOut"' + (out ? ' disabled' : '') + '>' + (out ? 'Phone is outside the room' : 'Phone outside the room') + '</button>' +
+    '<button class="btn block lg" data-a="phoneOut"' + (out ? ' disabled' : '') + '>' + (out ? 'Phone is out of reach' : 'Phone out of reach') + '</button>' +
+    '<a class="btn ghost block small" href="#/reset/shield">Phone stays in your room? Lock it down</a>' +
     '<a class="btn block lg" href="#/sos">' + UI.icon('wave') + ' SOS</a></div>' +
     '<button class="btn ghost block small" data-a="nightOk">Continue to app</button></div>'};
 });
@@ -45,7 +46,7 @@ UI.route('review', function(){
     '<div class="stack-s"><span class="label">9:00 PM · Three questions</span><h1>Review the day. Then let it go.</h1><p class="small">These three questions come from the Pythagorean Golden Verses, which Epictetus quotes in Discourses 3.10. Seneca did the same review every night (On Anger 3.36).</p></div>' +
     Modes.Q.map(function(q){ return '<div class="stack-s"><label class="label" for="q' + q[0] + '">' + q[1] + '</label><textarea id="q' + q[0] + '" data-f="' + q[0] + '">' + UI.esc(f[q[0]] != null ? f[q[0]] : (prev[q[0]] || '')) + '</textarea></div>'; }).join('') +
     '<div class="stack-s"><label class="label" for="qt">Tomorrow\'s one thing</label><input type="text" id="qt" data-f="tm" value="' + UI.esc(f.tm != null ? f.tm : (prev.tm || '')) + '" autocomplete="off"></div>' +
-    '<label class="check"><input type="checkbox" data-f="ph" ' + ((f.ph != null ? f.ph : S.d.phoneOut === today) ? 'checked' : '') + ' style="width:22px;height:22px;accent-color:var(--accent)"> Phone charging outside my room</label>' +
+    '<label class="check"><input type="checkbox" data-f="ph" ' + ((f.ph != null ? f.ph : S.d.phoneOut === today) ? 'checked' : '') + ' style="width:22px;height:22px;accent-color:var(--accent)"> Phone out of reach tonight</label>' +
     '<button class="btn primary block lg" data-a="pardon">Pardon ' + (S.doneToday(['review']) ? '' : UI.xpTag('review')) + '</button>' +
     (past.length ? '<div class="card"><span class="label">Private journal</span>' + past.map(function(k){ var r = S.d.reviews[k];
       return '<details class="item" style="display:block"><summary style="cursor:pointer;min-height:36px">' + S.fromKey(k).toLocaleDateString('en', {weekday:'short', month:'short', day:'numeric'}) + '</summary><div class="small stack-s" style="padding:6px 0">' +

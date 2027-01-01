@@ -10,7 +10,7 @@ S.hour = function(){ return new Date().getHours(); };
 S.isNight = function(){ var h = S.hour(); return h >= 23 || h < 5; };
 S.blank = function(){ return {v:1, created:Date.now(), start:S.dayKey(), name:'', pin:null, onboarded:false,
   settings:{sound:false, reduced:false}, xp:0, log:[], urges:[], slips:[], missions:[], reviews:{}, energy:{},
-  low:null, stop:null, plans:[], hurts:[], identity:[], letter:'', journal:[], phoneOut:null, seen:{}, push:null, badges:{}, crush:[], cup:{}, wins:{}}; };
+  low:null, stop:null, plans:[], hurts:[], identity:[], letter:'', journal:[], phoneOut:null, seen:{}, push:null, badges:{}, crush:[], cup:{}, wins:{}, shield:{}}; };
 S.load = function(){
   try { var raw = localStorage.getItem(S.KEY); S.d = raw ? S.merge(JSON.parse(raw)) : S.blank(); }
   catch (e) { S.d = S.blank(); }
@@ -80,9 +80,10 @@ S.riskWindow = function(){
 S.top = function(arr){ var c = {}, best = null; arr.forEach(function(x){ if (x) { c[x] = (c[x] || 0) + 1; if (!best || c[x] > c[best]) best = x; } }); return best; };
 S.topTrigger = function(){ return S.top(S.d.urges.map(function(u){ return u.feel; }).concat(S.d.slips.map(function(s){ return (s.felt || '').toLowerCase(); }))); };
 S.topPlace = function(){ return S.top(S.d.urges.map(function(u){ return u.place; }).concat(S.d.slips.map(function(s){ return s.where; }))); };
+S.topApp = function(){ return S.top(S.d.urges.map(function(u){ return u.app && u.app !== 'Nothing' ? u.app : null; })); };
 S.suggestPlan = function(){
   var w = S.riskWindow(), f = S.topTrigger(), map = {lonely:'Lonely', bored:'Bored', stressed:'Stressed', tired:'Tired', angry:'Angry', hungry:'Hungry'};
-  if (w && w.late) return D.planFor.late; return D.planFor[map[f] || 'Other'];
+  if (w && w.late) return D.planFor.late; if (S.topApp()) return D.planFor.feed; return D.planFor[map[f] || 'Other'];
 };
 S.missionStats = function(list){
   list = list || S.d.missions; var n = list.length; if (!n) return null; var p = 0, a = 0, yes = 0, partly = 0, awk = 0;

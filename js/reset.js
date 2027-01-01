@@ -28,7 +28,7 @@ UI.route('reset', function(){
   var f = UI.flow, ym = f.ym || S.today().slice(0, 7), label = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).toLocaleString('en', {month:'long', year:'numeric'});
   var plans = S.d.plans.slice(-3).reverse();
   return {keepScroll:true, html:'<div class="stack"><div class="top" style="align-items:flex-start"><div><span class="label">The habit · Phases 3 & 4</span><h1 style="margin-top:4px">Reset</h1></div><button class="icon-btn" data-a="menu" aria-label="Menu">' + UI.icon('menu') + '</button></div>' +
-    Rs.stats() +
+    Rs.stats() + Rs.shieldCard() +
     '<div class="card stack"><div class="row between"><button class="icon-btn" data-a="rsMonth" data-d="-1" aria-label="Previous month">' + UI.icon('back') + '</button><span class="label">' + label + '</span><button class="icon-btn" data-a="rsMonth" data-d="1" aria-label="Next month">' + UI.icon('right') + '</button></div>' + Rs.heat(ym) +
     '<div class="legend"><span><i style="background:rgba(45,212,191,.55)"></i>Practice day</span><span><i style="border:1.5px solid rgba(167,139,250,.8)"></i>Habit-free</span><span>' + Rs.patchIcon.replace('class="pt"', 'width="14" height="14"') + 'Patched</span></div></div>' +
     '<a class="btn block lg" href="#/reset/tire" style="border-color:rgba(167,139,250,.4)">Flat tire? Log a slip</a>' +
@@ -40,6 +40,7 @@ Rs.tire = '<svg class="tire" id="tire" viewBox="0 0 150 150" aria-hidden="true">
   '<circle cx="75" cy="75" r="36" fill="#232330" stroke="#6B6B85" stroke-width="3"/><circle cx="75" cy="75" r="9" fill="#8A8AA3"/>' + [0, 72, 144, 216, 288].map(function(a){ return '<line x1="75" y1="75" x2="75" y2="45" stroke="#6B6B85" stroke-width="4" transform="rotate(' + a + ' 75 75)"/>'; }).join('') +
   '<g class="patch"><rect x="58" y="3" width="34" height="18" rx="5" fill="#A78BFA"/><path d="M64 8l4 8M70 8l4 8M76 8l4 8M82 8l4 8" stroke="#4C1D95" stroke-width="1.6"/></g></g></svg><div class="road"></div>';
 UI.route('reset/tire', function(){
+  if (UI.prefill) { Object.assign(UI.flow, UI.prefill); UI.prefill = null; }
   var f = UI.flow, s = f.s || 'patch', h = S.hour();
   if (!f.when) f.when = h < 5 ? 'Late night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 22 ? 'Evening' : 'Late night';
   if (!f.day) f.day = 'today';
@@ -65,3 +66,24 @@ UI.act('tireSave', function(){
   if (day < S.d.start) S.d.start = day; S.d.slips.push({t:Date.now(), day:day, when:f.when, where:f.where || null, felt:f.felt}); if (plan) S.d.plans.push({t:Date.now(), text:plan});
   f.xp = plan ? S.earn('plan') : (S.save(), 0); UI.step({s:'fin'});
 });
+/* Phone lockdown: make the trap harder to reach. */
+Rs.plat = function(){ return UI.flow.plat || (window.P && P.ios() ? 'ios' : 'android'); };
+Rs.shieldList = function(){ return D.shield[Rs.plat()]; };
+Rs.shieldDone = function(){ return Rs.shieldList().filter(function(x){ return S.d.shield && S.d.shield[x.id]; }).length; };
+Rs.shieldCard = function(){ var n = Rs.shieldDone(), m = Rs.shieldList().length;
+  return '<a class="card tap row' + (n < m ? ' glow' : '') + '" href="#/reset/shield" style="color:inherit;text-decoration:none;gap:12px">' + D.tile('check', '#FB923C', 'lg') +
+    '<div class="grow"><div class="row between"><h3>Lock down your phone</h3><span class="small faint">' + n + '/' + m + '</span></div><p class="small" style="margin-top:2px">Phone stays in your room? Make the trap harder to reach.</p></div></a>'; };
+UI.route('reset/shield', function(){
+  var pl = Rs.plat(), list = D.shield[pl], n = Rs.shieldDone();
+  return {keepScroll:true, html:'<div class="stack">' + UI.top('Lock down your phone', '#/reset', UI.why(['situation'], 'Why')) +
+    '<div class="stack-s"><h1>Make the trap harder to reach.</h1><p>Willpower at 1 AM loses. Setup wins. Do these once, +' + D.xp.shield + ' XP each.</p></div>' +
+    '<div class="seg"><button class="' + (pl === 'ios' ? 'on' : '') + '" data-a="plat" data-v="ios">iPhone</button><button class="' + (pl === 'android' ? 'on' : '') + '" data-a="plat" data-v="android">Android</button></div>' +
+    '<div class="card tight"><div class="row between"><span class="label">' + n + ' of ' + list.length + ' done</span>' + UI.evTag('street') + '</div><div class="bar" style="margin-top:8px"><i style="width:' + Math.round(n / list.length * 100) + '%"></i></div></div>' +
+    list.map(function(x, i){ var on = !!S.d.shield[x.id];
+      return '<div class="card stack-s"' + (on ? ' style="border-color:rgba(94,234,212,.4)"' : '') + '><div class="row" style="gap:12px"><span class="box' + (on ? ' on' : '') + '" style="font-size:12px;font-weight:800">' + (on ? UI.icon('check') : (i + 1)) + '</span><h3 class="grow">' + UI.esc(x.t) + '</h3>' + (on ? '<span class="small" style="color:#5EEAD4;font-weight:700">Done</span>' : '<span class="xp">+' + D.xp.shield + '</span>') + '</div>' +
+        '<p class="small">' + UI.esc(x.h) + '</p>' + (on ? '' : '<button class="btn sm block" data-a="shield" data-v="' + x.id + '">' + UI.icon('check') + ' I did it</button>') + '</div>'; }).join('') +
+    '<p class="small faint center">Menus move around between phone models. If a step looks different, search Settings for its last words.</p></div>'};
+});
+UI.act('plat', function(el){ UI.flow.plat = el.dataset.v; UI.render(); });
+UI.act('shield', function(el){ var id = el.dataset.v; if (S.d.shield[id]) return; S.d.shield[id] = Date.now();
+  var xp = S.earn('shield', id); UI.chime(); UI.toast('+' + xp + ' XP'); RW.toastNew(S.recent()); UI.render(); });

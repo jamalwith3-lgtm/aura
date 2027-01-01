@@ -291,3 +291,16 @@ button.card{display:flex;font:inherit;cursor:pointer}
 @keyframes backIn{from{opacity:0;transform:translateX(-20px)}}
 html{overflow-x:hidden}
 #app{overflow-x:clip}
+/* v6: SOS options, energy tags, platform switch */
+.opts{display:grid;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:16px;border:1px solid var(--line2);background:rgba(255,255,255,.045);color:var(--fg);font:inherit;text-align:left;cursor:pointer;transition:transform .15s var(--ease),border-color .2s}
+.opt:active{transform:scale(.98)}
+.opt b{display:block;font-size:15px;line-height:1.3}
+.opt .s{display:block;font-size:12.5px;color:var(--faint);margin-top:1px}
+.opt > svg.i{color:var(--faint)}
+.opt.rec{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:0 0 24px -12px var(--accent)}
+.rec-tag{display:inline-block;margin-top:3px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#07070B;background:var(--accent);padding:2px 7px;border-radius:999px}
+.nrg{flex:none;font-size:10.5px;font-weight:750;padding:4px 8px;border-radius:999px;color:var(--nc);border:1px solid color-mix(in srgb,var(--nc) 45%,transparent);background:color-mix(in srgb,var(--nc) 10%,transparent);white-space:nowrap}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.seg button{min-height:38px;border-radius:11px;border:0;background:none;color:var(--dim);font:inherit;font-weight:650;cursor:pointer}
+.seg button.on{background:rgba(255,255,255,.12);color:var(--fg)}

@@ -26,7 +26,7 @@ UI.act('letterSave', function(){ S.d.letter = UI.val('letterT').slice(0, 1200); 
 X.wrap = function(ym){
   var f = UI.flow; if (f.safe == null) f.safe = true; var st = S.monthStats(ym), i = f.i || 0;
   var mname = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).toLocaleString('en', {month:'long'});
-  var sensitive = ['Missing her, handled', 'Released the shame', 'Urge surfed', 'Block game', 'If-then plan', 'Cold-State Letter', 'Crush Check', 'Attention Cup'];
+  var sensitive = ['Missing her, handled', 'Released the shame', 'Urge surfed', 'Block game', 'If-then plan', 'Cold-State Letter', 'Crush Check', 'Attention Cup', 'Phone lockdown'];
   var tool = st.tool && f.safe && sensitive.indexOf(st.tool) > -1 ? null : st.tool;
   var slides = [
     {a:'#5EEAD4', b:'#A78BFA', h:'<span class="label">Aura Wrapped</span><h1 style="font-size:44px">Your ' + mname + '.</h1><p>Tap the right side to go forward.</p>'},

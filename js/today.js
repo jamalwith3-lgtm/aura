@@ -44,7 +44,7 @@ Today.next = function(){
   if (!S.d.missions.some(function(m){ return S.dayKey(m.t) === today; })) { var i = Today.mission(); return {t:'One social rep', s:D.missions[i].t, go:'#/social/mission/' + i, d:'2 min', xp:'mission'}; }
   if (!S.doneToday(['burn'])) return {t:'Release the Ex\'s Shame', s:'Type what you\'re carrying. Burn it.', go:'#/unlearn/burn', d:'1 min', xp:'burn'};
   if (h < 21) return {t:'You\'re done for now.', s:'The Evening Review opens at 9 PM. Go live your life.'};
-  return {t:'All done today.', s:'Phone outside your room. Sleep.'};
+  return {t:'All done today.', s:'Phone out of reach. Sleep.'};
 };
 Today.nextLook = {review:['moon', '#818CF8'], cloud1:['calm', '#38BDF8'], mission:['social', '#60A5FA'], burn:['flame', '#FB923C']};
 Today.nextCard = function(){
@@ -94,7 +94,7 @@ Today.radar = function(){
   if (!(until <= 3 || ((h - w.start + 24) % 24) < 3)) return '';
   var plan = S.d.plans.length ? S.d.plans[S.d.plans.length - 1].text : S.suggestPlan();
   return '<div class="card stack-s" style="border-color:rgba(167,139,250,.35)"><div class="row between"><span class="label">' + UI.icon('radar') + ' Risk Radar</span>' + UI.why(['ifthen', 'ave'], 'Why') + '</div>' +
-    '<h3>Your riskiest window is between ' + w.label + '.</h3><p class="small">Your plan: ' + UI.esc(plan) + '</p><div class="grid2"><button class="btn sm" data-a="phoneOut">Phone outside room</button><a class="btn sm" href="#/sos">Open SOS</a></div></div>';
+    '<h3>Your riskiest window is between ' + w.label + '.</h3><p class="small">Your plan: ' + UI.esc(plan) + (Rs.shieldDone() < 4 ? ' <a href="#/reset/shield">Lock down your phone</a>' : '') + '</p><div class="grid2"><button class="btn sm" data-a="phoneOut">Phone out of reach</button><a class="btn sm" href="#/sos">Open SOS</a></div></div>';
 };
 Today.wrappedCard = function(){
   var d = new Date(); if (d.getDate() > 3) return ''; var p = new Date(d.getFullYear(), d.getMonth() - 1, 1), ym = S.dayKey(p).slice(0, 7);
@@ -139,4 +139,4 @@ UI.act('energy', function(el){
 UI.act('lowOn', function(){ S.d.low = S.today(); S.save(); UI.flow = {}; UI.go('#/today'); });
 UI.act('lowOff', function(){ S.d.low = null; S.save(); UI.flow = {}; UI.go('#/today'); });
 UI.act('lowNo', function(){ UI.flow.offerLow = false; UI.keepY = true; UI.refresh(); });
-UI.act('phoneOut', function(){ S.d.phoneOut = S.today(); S.save(); UI.toast('Good. Plug it in outside your room.'); UI.vibe(30); });
+UI.act('phoneOut', function(){ S.d.phoneOut = S.today(); S.save(); UI.toast('Good. Out of arm\'s reach: outside the room or across it.'); UI.vibe(30); });

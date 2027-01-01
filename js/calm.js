@@ -70,7 +70,7 @@ UI.route('calm/sigh', function(){ return Calm.sigh(false); });
 UI.route('calm/sigh/night', function(){ return Calm.sigh(true); });
 Calm.sigh = function(night){
   var f = UI.flow, back = night ? '#/night' : '#/calm';
-  if (f.fin) return {theme:night ? 'night' : 'calm', html:UI.done({t:night ? 'Now sleep.' : 'Five minutes. Done.', s:night ? 'Phone outside the room. Big conclusions can wait until morning.' : 'Long exhales slow your heart. You just proved it.', xp:D.xp.sigh, to:night ? '#/night' : '#/calm', btn:night ? 'Done' : 'Back'})};
+  if (f.fin) return {theme:night ? 'night' : 'calm', html:UI.done({t:night ? 'Now sleep.' : 'Five minutes. Done.', s:night ? 'Phone out of reach. Big conclusions can wait until morning.' : 'Long exhales slow your heart. You just proved it.', xp:D.xp.sigh, to:night ? '#/night' : '#/calm', btn:night ? 'Done' : 'Back'})};
   return {theme:night ? 'night' : 'calm', nav:false, html:'<div class="stack-l center">' + UI.top('Cyclic Sighing', back, UI.why(['sigh'], 'Why')) +
     '<div class="stack-s"><span class="timer" id="st" style="font-size:34px">5:00</span><p class="small">Two inhales through the nose, one long exhale through the mouth.</p></div>' +
     '<div class="breath" id="br" style="margin:20px auto"><div class="ring"></div><div class="core"></div><b id="bt">Inhale</b></div>' +
