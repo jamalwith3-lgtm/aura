@@ -21,6 +21,7 @@ var IC = {
   del:'<path d="M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/>',
   heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   cup:'<path d="M5.1 4.1A1 1 0 0 1 6.1 3h11.8a1 1 0 0 1 1 1.1l-1.7 16.1a2 2 0 0 1-2 1.8H8.8a2 2 0 0 1-2-1.8z"/><path d="M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   radar:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 19 5"/>'
 };
@@ -47,6 +48,10 @@ UI.noise = function(on){
 UI.every = function(fn, ms){ var id = setInterval(fn, ms); UI.timers.push(function(){ clearInterval(id); }); return id; };
 UI.after = function(fn, ms){ var id = setTimeout(fn, ms); UI.timers.push(function(){ clearTimeout(id); }); return id; };
 UI.loop = function(fn){ var on = true, f = function(ts){ if (!on) return; fn(ts); requestAnimationFrame(f); }; requestAnimationFrame(f); UI.timers.push(function(){ on = false; }); };
+/* Keep the screen on during timers. Released when the screen changes. */
+UI.awake = function(){ if (!('wakeLock' in navigator)) return; var lock = null, on = true;
+  navigator.wakeLock.request('screen').then(function(l){ if (on) lock = l; else l.release().catch(function(){}); }).catch(function(){});
+  UI.timers.push(function(){ on = false; if (lock) lock.release().catch(function(){}); lock = null; }); };
 UI.clearTimers = function(){ UI.timers.forEach(function(f){ f(); }); UI.timers = []; UI.noise(false); };
 UI.route = function(pattern, fn){ UI.routes.push({p:pattern.split('/'), fn:fn}); };
 UI.act = function(name, fn){ UI.acts[name] = fn; };
@@ -73,13 +78,18 @@ UI.render = function(){
   var nav = showNav ? '<nav class="nav" aria-label="Main">' + UI.tabs.map(function(t){ return '<a href="#/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + UI.icon(t[0]) + t[1] + '</a>'; }).join('') + sosBtn + '</nav>' : '';
   var sos = showNav ? '' : sosBtn;
   var app = document.getElementById('app'); app.className = showNav ? '' : 'bare';
-  app.innerHTML = (out.bg || '') + '<div class="screen' + (out.cls ? ' ' + out.cls : '') + '">' + out.html + '</div>' + nav + sos;
+  /* Native-style motion: slide in going deeper, slide back going up, fade between tabs, stay still on same-screen updates. */
+  var key = parts.join('/'), last = UI.lastKey || '', anim = UI.nextAnim;
+  var depth = function(k){ var p = k.split('/'); return p.length + (UI.tabs.some(function(t){ return t[0] === p[0]; }) ? 0 : 1); };
+  if (!anim) { var d0 = depth(last), d1 = depth(key); anim = key === last ? 'still' : !last ? 'fade' : d1 > d0 ? 'push' : d1 < d0 ? 'back' : 'fade'; }
+  UI.nextAnim = null; UI.lastKey = key;
+  app.innerHTML = (out.bg || '') + '<div class="screen ' + anim + (out.cls ? ' ' + out.cls : '') + '">' + out.html + '</div>' + nav + sos;
   if (!out.keepScroll) window.scrollTo(0, 0);
   if (out.mount) out.mount(app);
   if (UI.fx) UI.fx(app);
 };
 UI.refresh = function(){ var y = window.scrollY; UI.render(); if (UI.keepY) window.scrollTo(0, y); UI.keepY = false; };
-UI.step = function(patch){ Object.assign(UI.flow, patch); UI.render(); };
+UI.step = function(patch){ Object.assign(UI.flow, patch); UI.nextAnim = 'push'; UI.render(); };
 UI.top = function(title, back, extra){ return '<div class="top"><button class="icon-btn" data-a="back" data-to="' + (back || '#/today') + '" aria-label="Back">' + UI.icon('back') + '</button><div class="grow center"><span class="label">' + title + '</span></div>' + (extra || '<span style="width:44px"></span>') + '</div>'; };
 UI.evTag = function(e){ var c = {strong:'ev-strong', some:'ev-some', philo:'ev-philo', street:'ev-street', data:'ev-some', concept:'ev-philo'}[e] || ''; return '<span class="tag ' + c + '">' + R.evName[e] + '</span>'; };
 UI.why = function(ids, label){ return '<button class="why" data-a="why" data-ids="' + ids.join(',') + '">' + UI.icon('book') + (label || 'Why it works') + '</button>'; };
@@ -121,7 +131,7 @@ UI.act('why', function(el){
 });
 UI.act('copy', function(el){ UI.copy(el.dataset.text); });
 UI.act('menu', function(){
-  var items = [['#/review','moon','The Evening Review','9:00 PM'], ['#/low/on','battery','Low Battery Mode','Dead day? Shrink everything to 60 seconds'],
+  var items = [['#/profile','user','Profile','Stats, badges, everything'], ['#/review','moon','The Evening Review','9:00 PM'], ['#/low/on','battery','Low Battery Mode','Dead day? Shrink everything to 60 seconds'],
     ['#/night','moon','4 AM Mode','Late-night screen'], ['#/letter','pen','Cold-State Letter','A message from calm you'], ['#/reminders','bell','Reminders','8 AM and 9 PM, discreet'],
     ['#/badges','spark','Badges','What you\'ve earned'], ['#/why','book','Why It Works','The research library'], ['#/wrapped','spark','Aura Wrapped','Your month in slides'],
     ['#/heavy','life','If It Gets Heavy',''], ['#/settings','sliders','Settings','Name, PIN, backup']];

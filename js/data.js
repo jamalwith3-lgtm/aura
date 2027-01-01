@@ -9,11 +9,11 @@ D.levels = [
 ];
 /* Fixed rewards, always shown before you start. */
 D.xp = {min1:10, cloud1:10, cloud5:20, cloud10:30, sigh:20, ground:10, urge:25, mission:20, missionAwk:40,
-  missing:20, burn:10, review:15, slower:5, amor:10, three:5, mirror:5, ego:5, ford:5, walk:5, plan:10, game:5, letter:10, identity:5, day:25, crush:15, cup:5};
+  missing:20, burn:10, review:15, slower:5, amor:10, three:5, mirror:5, ego:5, ford:5, walk:5, plan:10, game:5, letter:10, identity:5, day:25, crush:15, cup:5, win:5, loud:5};
 D.toolNames = {min1:'1-Minute Minimum', cloud1:'Cloud Watching', cloud5:'Cloud Watching', cloud10:'Cloud Watching', sigh:'Cyclic Sighing',
   ground:'5-4-3-2-1 Grounding', urge:'Urge surfed', mission:'Social mission', missionAwk:'Social mission', missing:'Missing her, handled',
   burn:'Released the shame', review:'Evening Review', slower:'Speak 10% Slower', amor:'Amor Fati', three:'3-Second Rule', mirror:'Mirror Rule',
-  ego:'Ego Shield check', ford:'F.O.R.D.', walk:'The Walk-Away', plan:'If-then plan', game:'Block game', letter:'Cold-State Letter', identity:'Who am I now?', day:'Full day bonus', crush:'Crush Check', cup:'Attention Cup'};
+  ego:'Ego Shield check', ford:'F.O.R.D.', walk:'The Walk-Away', plan:'If-then plan', game:'Block game', letter:'Cold-State Letter', identity:'Who am I now?', day:'Full day bonus', crush:'Crush Check', cup:'Attention Cup', win:'Logged a win', loud:'Loud Head'};
 /* His Deep Aura Master Blueprint. f: d = Daily, w = When it happens. done: XP tool ids that tick it. */
 D.phases = [
   {n:'Phase 1: The Monk Practice', s:'Internal Anchor', items:[
@@ -121,9 +121,9 @@ D.reset = {
   stim:{t:'The Super-Stimulus', s:'Why normal life feels flat', b:['Endless novelty on demand trains your brain\'s "wanting" system hard, so ordinary life can feel flat next to it.', 'Your brain adapted to what you fed it. It can adapt back.'], why:['wanting','brainhabit']}
 };
 /* Look of each checklist item: icon, color, and the XP it pays (shown up front). */
-D.look = {cloud:['calm', '#38BDF8', '10–30'], ground:['spark', '#2DD4BF', 10], slower:['social', '#60A5FA', 5], amor:['flame', '#F472B6', 10], three:['spark', '#93C5FD', 5],
+D.look = {cloud:['calm', '#2DD4BF', '10–30'], ground:['spark', '#2DD4BF', 10], slower:['social', '#60A5FA', 5], amor:['flame', '#F472B6', 10], three:['spark', '#93C5FD', 5],
   ford:['social', '#818CF8', 5], walk:['right', '#93C5FD', 5], mirror:['social', '#A5B4FC', 5], label:['wave', '#A78BFA', 25], repair:['wave', '#8B5CF6', 25],
-  shame:['flame', '#FB923C', 10], min1:['battery', '#FBBF24', 10], seneca:['reset', '#C4B5FD', 10], review:['moon', '#818CF8', 15]};
+  shame:['flame', '#A78BFA', 10], min1:['battery', '#FBBF24', 10], seneca:['reset', '#C4B5FD', 10], review:['moon', '#FBBF24', 15]};
 D.tile = function(ic, c, cls){ return '<span class="tile' + (cls ? ' ' + cls : '') + '" style="--tc:' + c + '">' + UI.icon(ic) + '</span>'; };
 /* Getting attached fast. s: 1 = friendly with most people, 2 = more specific to you. */
 D.signals = [
@@ -143,3 +143,17 @@ D.attach = [
   {id:'flirt', t:'Friendly isn\'t the same as interested', s:'Hard to read', b:['Guys tend to read more interest into a girl\'s friendliness than she meant. It\'s a known bias.', 'Flirting is hard to read for everyone. People are better at spotting when it isn\'t happening than when it is.', 'One smile can\'t tell you much. A pattern over a few weeks can. Use the Crush Check.'], why:['overperceive', 'flirtdetect']},
   {id:'fast', t:'Why you attach so fast', s:'The Void again', b:['With your ex, being chosen felt like everything. That\'s The Void: you were dating the feeling, not the girl.', 'People with an anxious attachment style feel love as all-consuming: obsessing, needing it returned, big highs and lows. It\'s a pattern you learned, not who you are.', 'Patterns shift with reps: a fuller cup, real friendships, and getting to know someone slowly.'], why:['attachstyle', 'identity']}
 ];
+/* Real-life reps logged after the fact (Log a Win). */
+D.wins = [
+  {id:'went', t:'Went out instead of staying in', ic:'today', c:'#FBBF24'}, {id:'danced', t:'Danced or joined the fun', ic:'spark', c:'#F472B6'},
+  {id:'eye', t:'Made eye contact', ic:'social', c:'#60A5FA'}, {id:'hi', t:'Said hi first', ic:'social', c:'#38BDF8'},
+  {id:'talk', t:'Talked with someone', ic:'social', c:'#5EEAD4'}, {id:'new', t:'Talked to someone new', ic:'plus', c:'#2DD4BF'},
+  {id:'laugh', t:'Made someone laugh', ic:'spark', c:'#FDE68A'}, {id:'urge', t:'Felt like talking to a girl', ic:'heart', c:'#F9A8D4'},
+  {id:'girl', t:'Actually talked to a girl', ic:'heart', c:'#F472B6'}, {id:'stayed', t:'Stayed when I wanted to leave', ic:'check', c:'#A78BFA'},
+  {id:'outward', t:'Got out of my head for a bit', ic:'calm', c:'#818CF8'}, {id:'slow', t:'Spoke slow and calm', ic:'wave', c:'#93C5FD'}
+];
+D.winById = {}; D.wins.forEach(function(w){ D.winById[w.id] = w; });
+D.cards.loud = {t:'Loud Head', a:'Your head won\'t stop talking', ev:'strong', xp:'loud', btn:'Got out of my head',
+  b:['A head that narrates everything while you talk is called self-focused attention. It\'s the engine of social anxiety, not proof you\'re an introvert.',
+     'Flip the spotlight outward. Notice 3 things about them: what they just said, their face, something they\'re holding. When you catch yourself narrating, go back to them.',
+     'Introvert means you recharge alone. Social anxiety means you fear judgment. If you have fun once you get out of your head, the problem was the loud head, not who you are.'], why:['selffocus', 'safety']};

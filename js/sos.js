@@ -23,6 +23,7 @@ SOS.move = function(){
     '<button class="btn block lg" id="mnext" data-a="sosNext" data-to="wave">Next: ride the wave</button>' +
     '<div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>',
     mount:function(){
+      UI.awake();
       var tick = function(){ var left = 90 - (Date.now() - f.m0) / 1000, el = document.getElementById('mt'); if (!el) return;
         el.textContent = SOS.mmss(Math.ceil(left));
         if (left <= 0 && !f.mdone) { f.mdone = true; UI.vibe([80, 60, 80]); UI.chime(); }
@@ -34,6 +35,7 @@ UI.act('rep', function(){ UI.flow.reps++; var el = document.getElementById('rc')
 UI.act('sosNext', function(el){ UI.capture(); UI.flow.s = el.dataset.to; UI.render(); });
 /* Urge Wave: swells that rise, crest and fall, each one a little lower. No countdown, only elapsed time. */
 SOS.drawWave = function(cv, t0){
+  UI.awake();
   var ctx = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 2), W, H;
   var size = function(){ W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   size(); window.addEventListener('resize', size); UI.timers.push(function(){ window.removeEventListener('resize', size); });

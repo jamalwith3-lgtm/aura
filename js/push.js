@@ -6,16 +6,20 @@ P.can = function(){ return 'serviceWorker' in navigator && 'PushManager' in wind
 P.b64u = function(buf){ var s = '', b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 P.repo = function(){ var m = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i), seg = location.pathname.split('/').filter(Boolean)[0]; return m && seg ? {o:m[1], r:seg} : null; };
 P.secretUrl = function(){ var r = P.repo(); return r ? 'https://github.com/' + r.o + '/' + r.r + '/settings/secrets/actions/new' : ''; };
+P.keys = null;
+P.prep = function(){ if (P.keys || !P.can()) return; crypto.subtle.generateKey({name:'ECDSA', namedCurve:'P-256'}, true, ['sign', 'verify'])
+  .then(function(k){ return Promise.all([crypto.subtle.exportKey('raw', k.publicKey), crypto.subtle.exportKey('jwk', k.privateKey)]); })
+  .then(function(r){ P.keys = {raw:r[0], d:r[1].d}; }).catch(function(){}); };
 P.enable = function(){
   return Notification.requestPermission().then(function(perm){
     if (perm !== 'granted') throw new Error('blocked');
-    return Promise.all([navigator.serviceWorker.ready, crypto.subtle.generateKey({name:'ECDSA', namedCurve:'P-256'}, true, ['sign', 'verify'])]);
-  }).then(function(r){
-    return Promise.all([r[0], crypto.subtle.exportKey('raw', r[1].publicKey), crypto.subtle.exportKey('jwk', r[1].privateKey), r[0].pushManager.getSubscription()]);
-  }).then(function(r){
-    var reg = r[0], raw = r[1], jwk = r[2], old = r[3];
-    return (old ? old.unsubscribe() : Promise.resolve()).then(function(){ return reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:new Uint8Array(raw)}); })
-      .then(function(sub){ S.d.push = {pub:P.b64u(raw), priv:jwk.d, sub:sub.toJSON(), t:Date.now()}; S.save(); });
+    var keys = P.keys ? Promise.resolve(P.keys) : crypto.subtle.generateKey({name:'ECDSA', namedCurve:'P-256'}, true, ['sign', 'verify'])
+      .then(function(k){ return Promise.all([crypto.subtle.exportKey('raw', k.publicKey), crypto.subtle.exportKey('jwk', k.privateKey)]); }).then(function(r){ return {raw:r[0], d:r[1].d}; });
+    return Promise.all([navigator.serviceWorker.ready, keys]);
+  }).then(function(r){ var reg = r[0], k = r[1];
+    return reg.pushManager.getSubscription().then(function(old){ return old ? old.unsubscribe() : null; })
+      .then(function(){ return reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:new Uint8Array(k.raw)}); })
+      .then(function(sub){ S.d.push = {pub:P.b64u(k.raw), priv:k.d, sub:sub.toJSON(), t:Date.now()}; P.keys = null; S.save(); });
   });
 };
 P.code = function(){ var p = S.d.push; return p ? btoa(JSON.stringify({v:1, pub:p.pub, priv:p.priv, sub:p.sub})) : ''; };
@@ -50,7 +54,7 @@ UI.route('reminders', function(){
     '<div class="grid2"><button class="btn sm" data-a="pushTest">Preview on this phone</button><button class="btn sm ghost" data-a="pushOff">Turn off</button></div>';
   return {html:'<div class="stack">' + head + body +
     '<div class="card tight stack-s"><span class="label">Hide even that on the lock screen</span><p class="small">iPhone: Settings &gt; Notifications &gt; Aura &gt; Show Previews &gt; When Unlocked. Android: Settings &gt; Notifications &gt; hide sensitive content.</p></div>' +
-    '<div class="card tight row"><div class="grow small">Rather use your calendar?</div><button class="btn sm" data-a="icsGet">Add to calendar</button></div></div>', mount:P.health};
+    '<div class="card tight row"><div class="grow small">Rather use your calendar?</div><button class="btn sm" data-a="icsGet">Add to calendar</button></div></div>', mount:function(){ P.health(); P.prep(); }};
 });
 UI.act('pushSaved', function(){ S.d.push.saved = Date.now(); S.save(); UI.chime(true); UI.toast('Reminders on'); UI.render(); });
 UI.act('pushOn', function(el){ el.disabled = true; el.textContent = 'Setting up…';

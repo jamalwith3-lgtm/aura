@@ -29,5 +29,11 @@
   if (window.P && P.standalone() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
   if (window.P) setTimeout(P.health, 1500);
   if (!S.d.pin) RW.check();
+  /* When a new version takes over, reload once if nothing is in progress. */
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if (UI.updating) return; UI.updating = true;
+    if (['today', 'calm', 'social', 'unlearn', 'reset', 'profile', 'badges'].indexOf(UI.path()) > -1 && !document.querySelector('.sheet')) location.reload();
+    else UI.toast('Aura updated. Reopen it to see what\'s new.');
+  });
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function(){});
 })();

@@ -123,3 +123,25 @@ UI.act('key', function(el){
 });
 UI.act('forgot', function(){ UI.sheet('<div class="stack"><h2>Forgot your PIN?</h2><p>There\'s no account, so there\'s nothing to recover it with. The only way in is deleting all data on this phone and starting over.</p><button class="btn block" data-a="forgotWipe">Delete all data and start over</button><button class="btn ghost block" data-a="closeSheet">Cancel</button></div>'); });
 UI.act('forgotWipe', function(){ S.wipe(); UI.flow = {}; UI.unlocked = true; UI.closeSheet(); UI.render(); });
+/* Profile: the "account" page. Nothing leaves the phone; there's no login on purpose. */
+UI.route('profile', function(){
+  var lv = S.level(S.d.xp), nm = UI.esc(S.d.name || 'You'), ini = UI.esc((S.d.name || 'A').trim().charAt(0).toUpperCase() || 'A'), got = RW.B.filter(function(b){ return S.d.badges[b.id]; });
+  var st = function(n, l){ return '<div class="stat center"><span class="num">' + n + '</span><span class="label">' + l + '</span></div>'; };
+  var since = S.fromKey(S.d.start).toLocaleDateString('en', {month:'short', day:'numeric'}), ps = window.P ? P.status() : 'off';
+  var row = function(go, ic, col, t, sub){ return '<a class="item" href="' + go + '" style="color:inherit;text-decoration:none">' + D.tile(ic, col) + '<div class="t"><b>' + t + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div><span class="chev">' + UI.icon('right') + '</span></a>'; };
+  var nx = RW.next();
+  return '<div class="stack">' + UI.top('Profile', '#/today') +
+    '<div class="card hero center stack"><div class="avatar" style="width:76px;height:76px;font-size:30px;margin:0 auto;--o1:' + lv.o1 + ';--o2:' + lv.o2 + '">' + ini + '</div>' +
+    '<div><h1>' + nm + '</h1><p class="small">Level ' + (lv.i + 1) + ' · ' + lv.n + ' · since ' + since + '</p></div>' +
+    '<div><div class="bar"><i data-to="' + Math.round(lv.prog * 100) + '" style="width:0%"></i></div><div class="row between small faint" style="margin-top:4px"><b class="num" style="color:var(--fg)">' + S.d.xp + ' XP</b><span>' + (D.levels[lv.i + 1] ? (lv.next - S.d.xp) + ' to Level ' + (lv.i + 2) : 'Max level') + '</span></div></div></div>' +
+    '<div class="grid3">' + st(RW.days(), 'Days practiced') + st(S.d.urges.length, 'Urges surfed') + st(S.d.missions.length, 'Social reps') +
+      st(window.WN ? WN.total() : 0, 'Real-life wins') + st(Object.keys(S.d.reviews).length, 'Reviews') + st(got.length + '<span class="faint" style="font-size:13px">/' + RW.B.length + '</span>', 'Badges') + '</div>' +
+    '<a class="card tight" href="#/badges" style="display:block;color:inherit;text-decoration:none"><div class="row between"><span class="label">Badges</span><span class="small faint">See all ›</span></div>' +
+      (got.length ? '<div class="row wrap" style="gap:10px;margin-top:10px;padding:2px">' + got.slice(-6).reverse().map(function(b){ return '<span class="bdg" style="--bc:' + b.c + ';padding:0;border:0;background:none"><span class="medal" style="width:40px;height:40px">' + UI.icon(b.ic) + '</span></span>'; }).join('') + '</div>'
+        : '<p class="small" style="margin-top:6px">' + (nx ? 'Closest: ' + UI.esc(nx.b.n) + '. ' + UI.esc(nx.b.d) + '.' : '') + '</p>') + '</a>' +
+    '<div class="card list-card">' + row('#/reminders', 'bell', ps === 'on' ? '#5EEAD4' : '#FBBF24', 'Reminders', {off:'Off', half:'1 step left', on:'On · 8 AM and 9 PM', stale:'Needs a refresh'}[ps]) +
+      row('#/review', 'moon', '#FBBF24', 'The Evening Review', '9:00 PM') + row('#/letter', 'pen', '#5EEAD4', 'Cold-State Letter', S.d.letter ? 'Written' : 'Not written yet') +
+      row('#/wrapped', 'spark', '#C4B5FD', 'Aura Wrapped', 'Your month in slides') + row('#/why', 'book', '#93C5FD', 'Why It Works', 'The research library') +
+      row('#/low/on', 'battery', '#FBBF24', 'Low Battery Mode', 'Dead day? One job') + row('#/heavy', 'life', '#F9A8D4', 'If It Gets Heavy', '') + row('#/settings', 'sliders', '#A5B4FC', 'Settings', 'Name, PIN, backup') + '</div>' +
+    '<p class="small faint center">No account, no login. Everything stays on this phone.</p></div>';
+});

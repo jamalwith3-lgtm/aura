@@ -1,10 +1,17 @@
 /* Today: small orb + battery, one "Next up", the daily list, the 4 phases (collapsed). */
 var Today = window.Today = {};
-/* Orb ring = today's 4 daily items. Orb glow = last 7 days. */
-Today.orb = function(){
-  var lv = S.level(S.d.xp), items = RW.daily(), n = items.length, r = 46, C = 2 * Math.PI * r, seg = C / n, gap = 5, segs = '';
-  items.forEach(function(it, i){ var on = S.doneToday(it.done); segs += '<circle cx="50" cy="50" r="' + r + '" stroke="' + (on ? '#5EEAD4' : 'rgba(255,255,255,.12)') + '" stroke-dasharray="' + (seg - gap) + ' ' + (C - seg + gap) + '" stroke-dashoffset="' + (-(i * seg) + C / 4 - gap / 2) + '"' + (on ? ' style="filter:drop-shadow(0 0 4px #5EEAD4)"' : '') + '/>'; });
-  return '<div class="orb-wrap sm"><svg class="orb-ring" viewBox="0 0 100 100" aria-hidden="true">' + segs + '</svg><div class="orb" style="--o1:' + lv.o1 + ';--o2:' + lv.o2 + ';--bright:' + S.bright().toFixed(2) + '"></div></div>';
+/* 4 rings around the orb, one per phase. A ring fills when that phase's daily item is done. */
+Today.R = [88, 76, 64, 52];
+Today.PH = ['Monk', 'Social', 'Recovery', 'Review'];
+Today.rings = function(){
+  var lv = S.level(S.d.xp), out = '';
+  RW.daily().forEach(function(it, i){ var r = Today.R[i], C = (2 * Math.PI * r).toFixed(1), col = (D.look[it.id] || [0, '#5EEAD4'])[1], on = S.doneToday(it.done);
+    out += '<circle cx="100" cy="100" r="' + r + '" stroke="' + col + '" class="rt"/>' + (on ? '<circle cx="100" cy="100" r="' + r + '" stroke="' + col + '" class="rf" style="--c:' + C + ';color:' + col + ';animation-delay:' + (0.15 + i * 0.12).toFixed(2) + 's"/>' : ''); });
+  return '<div class="rings"><svg viewBox="0 0 200 200" aria-hidden="true">' + out + '</svg><div class="orb" style="--o1:' + lv.o1 + ';--o2:' + lv.o2 + ';--bright:' + S.bright().toFixed(2) + '"></div></div>';
+};
+Today.legend = function(){
+  return '<div class="ring-legend">' + RW.daily().map(function(it, i){ var on = S.doneToday(it.done), col = (D.look[it.id] || [0, '#5EEAD4'])[1];
+    return '<span class="' + (on ? 'on' : '') + '" style="--rc:' + col + '"><i></i>' + Today.PH[i] + '</span>'; }).join('') + '</div>';
 };
 /* Last 7 days as XP bars. */
 Today.week = function(){
@@ -19,9 +26,9 @@ Today.quote = function(){ var d = new Date(), start = new Date(d.getFullYear(), 
 Today.batt = function(){ return '<div class="batt">' + [1, 2, 3, 4, 5].map(function(n){ return '<button data-a="energy" data-v="' + n + '" aria-label="Energy ' + n + ' of 5">' + n + '</button>'; }).join('') + '</div>'; };
 Today.hero = function(){
   var lv = S.level(S.d.xp), asked = S.d.energy[S.today()], done = RW.dayDone(), all = RW.daily().length, nextName = (D.levels[lv.i + 1] || {}).n;
-  return '<div class="card"><div class="hero-row">' + Today.orb() +
-    '<div class="grow stack-s"><div class="row between"><span class="label">Level ' + (lv.i + 1) + '</span><span class="small" style="color:#5EEAD4;font-weight:700">' + done + '/' + all + ' today</span></div><h2>' + lv.n + '</h2>' +
-    '<div class="bar"><i style="width:' + Math.round(lv.prog * 100) + '%"></i></div><div class="small faint"><b class="num" style="color:var(--fg)">' + S.d.xp + ' XP</b> · ' + (nextName ? (lv.next - S.d.xp) + ' to Level ' + (lv.i + 2) : 'max level') + '</div></div></div>' +
+  return '<div class="card hero">' + '<a href="#/profile" class="rings-link" aria-label="Your profile">' + Today.rings() + '</a>' +
+    '<div class="center" style="margin-top:8px"><span class="label">Level ' + (lv.i + 1) + ' · ' + done + ' of ' + all + ' rings today</span><h2 style="margin-top:2px">' + lv.n + '</h2></div>' + Today.legend() +
+    '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round(lv.prog * 100) + '%"></i></div><div class="row between small faint" style="margin-top:4px"><b class="num" style="color:var(--fg)">' + S.d.xp + ' XP</b><span>' + (nextName ? (lv.next - S.d.xp) + ' to Level ' + (lv.i + 2) : 'Max level') + '</span></div>' +
     '<div style="margin-top:12px">' + Today.week() + '</div>' +
     (asked ? '' : '<div class="stack-s" style="margin-top:12px"><div class="row between"><span class="label">Battery today</span><span class="small faint">1 dead · 5 full</span></div>' + Today.batt() + '</div>') + '</div>';
 };
@@ -73,7 +80,6 @@ Today.phases = function(){
 };
 Today.pills = function(){
   var p = '<button class="pill" data-a="lowOn">' + UI.icon('battery') + 'Low battery</button><a class="pill" href="#/letter">' + UI.icon('pen') + 'Letter</a>';
-  var ps = window.P ? P.status() : 'off'; if (ps !== 'on') p = '<a class="pill' + (ps === 'stale' ? ' warn' : '') + '" href="#/reminders">' + UI.icon('bell') + {off:'Reminders', half:'Reminders: 1 step left', stale:'Fix reminders'}[ps] + '</a>' + p;
   return '<div class="pills">' + p + '<a class="pill" href="#/why">' + UI.icon('book') + 'Why it works</a></div>';
 };
 Today.install = function(){
@@ -95,11 +101,20 @@ Today.wrappedCard = function(){
   if (!S.monthStats(ym).any) return '';
   return '<a class="card tap row" href="#/wrapped/' + ym + '" style="color:inherit;text-decoration:none">' + UI.icon('spark') + '<div class="grow"><b>Your ' + p.toLocaleString('en', {month:'long'}) + ' Wrapped is ready</b></div>' + UI.icon('right') + '</a>';
 };
+Today.avatar = function(){ var lv = S.level(S.d.xp), n = (S.d.name || 'A').trim().charAt(0).toUpperCase() || 'A';
+  return '<a class="avatar" href="#/profile" aria-label="Your profile" style="--o1:' + lv.o1 + ';--o2:' + lv.o2 + '">' + UI.esc(n) + '</a>'; };
+Today.remind = function(){ var ps = window.P ? P.status() : 'off'; if (ps === 'on') return '';
+  var t = {off:['Turn on reminders', '8 AM and 9 PM. They only say "Daily check".'], half:['Reminders: 1 step left', 'Finish setup so they actually arrive.'], stale:['Fix reminders', 'Your phone dropped the connection. 1 minute to fix.']}[ps];
+  return '<a class="card tight row" href="#/reminders" style="gap:12px;color:inherit;text-decoration:none' + (ps === 'stale' ? ';border-color:rgba(251,146,60,.5)' : '') + '">' + D.tile('bell', ps === 'stale' ? '#FB923C' : '#FBBF24') +
+    '<div class="grow"><b>' + t[0] + '</b><div class="small faint">' + t[1] + '</div></div>' + UI.icon('right') + '</a>'; };
+Today.win = function(){ var n = window.WN ? WN.today().length : 0;
+  return '<a class="card tight row" href="#/social/win" style="gap:12px;color:inherit;text-decoration:none">' + D.tile('spark', '#F472B6') +
+    '<div class="grow"><b>Went out? Log a win</b><div class="small faint">+' + D.xp.win + ' XP for each real-life rep' + (n ? ' · ' + n + ' today' : '') + '</div></div>' + UI.icon('right') + '</a>'; };
 Today.view = function(){
   var q = Today.quote(), date = new Date().toLocaleDateString('en', {weekday:'long', month:'short', day:'numeric'}), late = S.hour() >= 21, nx = Today.nextCard();
-  return '<div class="top" style="align-items:flex-start"><div><span class="label">' + date + '</span><h1 style="margin-top:2px">' + Today.greet() + '</h1></div><button class="icon-btn" data-a="menu" aria-label="Menu">' + UI.icon('menu') + '</button></div>' +
+  return '<div class="top" style="align-items:flex-start"><div><span class="label">' + date + '</span><h1 style="margin-top:2px">' + Today.greet() + '</h1></div>' + Today.avatar() + '</div>' +
     '<div class="stack">' + Today.install() + (late ? nx : '') + Today.hero() + Today.offer() + (late ? '' : nx) + Today.radar() + Today.wrappedCard() +
-    Today.daily() + Today.badge() + Today.pills() + Today.phases() +
+    Today.daily() + Today.remind() + Today.win() + Today.badge() + Today.pills() + Today.phases() +
     '<p class="small faint center" style="padding:2px 10px">"' + UI.esc(q[0]) + '" · ' + UI.esc(q[1]) + '</p></div>';
 };
 UI.route('today', function(){ return S.isLow() ? Modes.low() : Today.view(); });

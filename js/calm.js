@@ -16,6 +16,7 @@ Calm.breathe = function(phases, el, txt, cls){
   next();
 };
 Calm.countdown = function(id, secs, onEnd){
+  UI.awake();
   var t0 = Date.now(), el = document.getElementById(id), done = false;
   UI.every(function(){ var left = secs - (Date.now() - t0) / 1000; if (el) el.textContent = SOS.mmss(Math.ceil(left)); if (left <= 0 && !done) { done = true; onEnd(); } }, 250);
 };

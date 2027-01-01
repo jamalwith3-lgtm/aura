@@ -38,6 +38,7 @@ Game.draw = function(){
   var l = document.getElementById('gl'); if (l) l.textContent = st.lines;
 };
 Game.start = function(){
+  UI.awake();
   var cv = document.getElementById('gc'), w = Math.min(240, Math.floor(window.innerWidth * 0.62 / Game.COLS) * Game.COLS);
   cv.width = w; cv.height = w / Game.COLS * Game.ROWS; cv.style.width = w + 'px';
   var st = Game.st = {g:Game.empty(), lines:0, t0:Date.now(), acc:0, last:Date.now(), over:false}; Game.spawn(st); Game.draw();
