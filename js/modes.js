@@ -36,6 +36,10 @@ UI.route('night', function(){
     '<button class="btn ghost block small" data-a="nightOk">Continue to app</button></div>'};
 });
 UI.act('nightOk', function(){ UI.needNight = false; UI.go('#/today'); });
+Modes.tally = function(){ var d = S.today(), wins = (S.d.wins[d] || []).length + PG.on(S.d.missions, d);
+  var c = function(n, l, col){ return '<div style="--c:' + col + '"><b>' + n + '</b><span>' + l + '</span></div>'; };
+  return '<div class="card stack-s"><span class="label">Today\'s tally</span><div class="tally">' + c(RW.dayDone(d) + '/4', 'Rings', '#5EEAD4') + c('+' + PG.xpOn(d), 'XP', '#FDE68A') +
+    c(PG.on(S.d.urges, d), 'Urges surfed', '#A78BFA') + c(wins, 'Real-life reps', '#60A5FA') + '</div></div>'; };
 Modes.Q = [['w', 'What did I do wrong?'], ['r', 'What did I do right?'], ['u', 'What did I leave undone?']];
 UI.route('review', function(){
   var f = UI.flow, today = S.today(), prev = S.d.reviews[today] || {};
@@ -43,7 +47,7 @@ UI.route('review', function(){
     (f.xp ? RW.block(S.recent()) : '') + '<a class="btn primary block lg" href="#/today">Done for today</a></div>'};
   var past = Object.keys(S.d.reviews).filter(function(k){ return k !== today; }).sort().reverse().slice(0, 7);
   return '<div class="stack-l">' + UI.top('The Evening Review', '#/today', UI.why(['selfcomp', 'writing'], 'Why')) +
-    '<div class="stack-s"><span class="label">9:00 PM · Three questions</span><h1>Review the day. Then let it go.</h1><p class="small">These three questions come from the Pythagorean Golden Verses, which Epictetus quotes in Discourses 3.10. Seneca did the same review every night (On Anger 3.36).</p></div>' +
+    '<div class="stack-s"><span class="label">9:00 PM · Three questions</span><h1>Review the day. Then let it go.</h1><p class="small">These three questions come from the Pythagorean Golden Verses, which Epictetus quotes in Discourses 3.10. Seneca did the same review every night (On Anger 3.36).</p></div>' + Modes.tally() +
     Modes.Q.map(function(q){ return '<div class="stack-s"><label class="label" for="q' + q[0] + '">' + q[1] + '</label><textarea id="q' + q[0] + '" data-f="' + q[0] + '">' + UI.esc(f[q[0]] != null ? f[q[0]] : (prev[q[0]] || '')) + '</textarea></div>'; }).join('') +
     '<div class="stack-s"><label class="label" for="qt">Tomorrow\'s one thing</label><input type="text" id="qt" data-f="tm" value="' + UI.esc(f.tm != null ? f.tm : (prev.tm || '')) + '" autocomplete="off"></div>' +
     '<label class="check"><input type="checkbox" data-f="ph" ' + ((f.ph != null ? f.ph : S.d.phoneOut === today) ? 'checked' : '') + ' style="width:22px;height:22px;accent-color:var(--accent)"> Phone out of reach tonight</label>' +

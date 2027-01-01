@@ -13,6 +13,9 @@ Soc.chart = function(){
     '<svg class="plot" viewBox="0 0 ' + W + ' ' + (H + 10) + '" role="img" aria-label="Predicted versus actual badness for recent missions">' + rows + axis + '</svg>' +
     '<div class="legend"><span><i style="background:#F9A8D4;opacity:.6;border-radius:50%"></i>Predicted</span><span><i style="background:#5EEAD4;border-radius:50%"></i>What happened</span></div></div>';
 };
+Soc.ladder = function(){ var names = ['Warm-up', 'Easy', 'Medium', 'Heavy'];
+  return '<div class="ladder">' + [1, 2, 3, 4].map(function(lv){ var ids = D.missions.map(function(m, i){ return m.lv === lv ? i : -1; }).filter(function(i){ return i > -1; }), done = ids.filter(function(i){ return Soc.count(i) > 0; }).length;
+    return '<div class="rung' + (done === ids.length ? ' complete' : '') + '"><div class="bar"><i style="width:' + Math.round(done / ids.length * 100) + '%"></i></div><span>' + names[lv - 1] + ' ' + done + '/' + ids.length + '</span></div>'; }).join('') + '</div>'; };
 Soc.count = function(i){ return S.d.missions.filter(function(m){ return m.id === i; }).length; };
 UI.route('social', function(){
   var lvName = ['', 'Warm-up', 'Easy reps', 'Medium reps', 'Heavy reps'], ladder = '', mrow = function(m, i){ var n = Soc.count(i);
@@ -26,7 +29,7 @@ UI.route('social', function(){
     '<a class="card tap glow row" href="#/social/win" style="color:inherit;text-decoration:none;gap:12px">' + D.tile('spark', '#F472B6', 'lg') + '<div class="grow"><div class="row between"><h3>Log a Win</h3><span class="xp">+5 each</span></div><p class="small" style="margin-top:2px">Went out, danced, made eye contact? Count the reps that happened on their own.' + (WN.today().length ? ' · ' + WN.today().length + ' today' : '') + '</p></div></a>' +
     Soc.chart() +
     '<div class="grid2"><a class="card tap stack-s" href="#/social/ford" style="display:block;color:inherit;text-decoration:none">' + D.tile('social', '#818CF8') + '<span class="label">Mind blank?</span><h3>The F.O.R.D. Cheat Code</h3></a><a class="card tap stack-s" href="#/social/walk" style="display:block;color:inherit;text-decoration:none">' + D.tile('right', '#93C5FD') + '<span class="label">Dry answers?</span><h3>The Walk-Away</h3></a></div>' +
-    '<div class="card"><div class="row between"><span class="label">Missions · The ladder</span>' + UI.why(['exposure', 'shameattack', 'strangers'], 'Why') + '</div><p class="small" style="margin-top:4px">Predict, go, log. Awkward reps earn double.</p>' + ladder + '</div>' +
+    '<div class="card"><div class="row between"><span class="label">Missions · The ladder</span>' + UI.why(['exposure', 'shameattack', 'strangers'], 'Why') + '</div><p class="small" style="margin-top:4px">Predict, go, log. Awkward reps earn double.</p>' + Soc.ladder() + ladder + '</div>' +
     '<a class="card tap row" href="#/social/card/loud" style="color:inherit;text-decoration:none;gap:12px">' + D.tile('calm', '#818CF8', 'lg') + '<div class="grow"><h3>Loud Head</h3><p class="small" style="margin-top:2px">Your head won\'t stop narrating? Flip the spotlight outward.</p></div>' + UI.icon('right') + '</a>' +
     '<div class="label">Quick cards</div><div class="grid2">' + ['slower', 'amor', 'three', 'mirror', 'madface', 'ego'].map(function(id){ return q(id); }).join('') + '</div>' +
     '<a class="card tap row" href="#/social/replies" style="color:inherit;text-decoration:none">' + UI.icon('copy') + '<div class="grow"><b>No-guilt replies</b><div class="small faint">Late to reply? Copy one and send it.</div></div>' + UI.icon('right') + '</a></div>';

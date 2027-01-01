@@ -26,10 +26,10 @@ Today.quote = function(){ var d = new Date(), start = new Date(d.getFullYear(), 
 Today.batt = function(){ return '<div class="batt">' + [1, 2, 3, 4, 5].map(function(n){ return '<button data-a="energy" data-v="' + n + '" aria-label="Energy ' + n + ' of 5">' + n + '</button>'; }).join('') + '</div>'; };
 Today.hero = function(){
   var lv = S.level(S.d.xp), asked = S.d.energy[S.today()], done = RW.dayDone(), all = RW.daily().length, nextName = (D.levels[lv.i + 1] || {}).n;
-  return '<div class="card hero">' + '<a href="#/profile" class="rings-link" aria-label="Your profile">' + Today.rings() + '</a>' +
+  return '<div class="card hero">' + '<a href="#/progress" class="rings-link" aria-label="Your progress">' + Today.rings() + '</a>' +
     '<div class="center" style="margin-top:8px"><span class="label"><span class="lvl" style="--o1:' + lv.o1 + ';--o2:' + lv.o2 + '">' + (lv.i + 1) + '</span>Level ' + (lv.i + 1) + ' · ' + done + ' of ' + all + ' rings today</span><h2 style="margin-top:2px">' + lv.n + '</h2></div>' + Today.legend() +
     '<div class="bar xpbar" style="margin-top:12px"><i style="width:' + Math.round(lv.prog * 100) + '%"></i></div><div class="row between small faint" style="margin-top:4px"><b class="num" style="color:var(--fg)">' + S.d.xp + ' XP</b><span>' + (nextName ? (lv.next - S.d.xp) + ' to Level ' + (lv.i + 2) : 'Max level') + '</span></div>' +
-    '<div style="margin-top:12px">' + Today.week() + '</div>' +
+    '<div style="margin-top:12px">' + Today.week() + '</div>' + '<a class="hero-link" href="#/progress">See your progress ›</a>' +
     (asked ? '' : '<div class="stack-s" style="margin-top:12px"><div class="row between"><span class="label">Battery today</span><span class="small faint">1 dead · 5 full</span></div>' + Today.batt() + '</div>') + '</div>';
 };
 Today.offer = function(){
@@ -39,7 +39,7 @@ Today.offer = function(){
 Today.mission = function(){ var c = D.missions.map(function(m, i){ return Soc.count(i); }), min = Math.min.apply(null, c); return c.indexOf(min); };
 Today.next = function(){
   var h = S.hour(), today = S.today();
-  if (h >= 21 && !S.d.reviews[today]) return {t:'The Evening Review', s:'Three questions. Pardon yourself. Sleep.', go:'#/review', d:'2 min', xp:'review'};
+  if (h >= 21) return !S.d.reviews[today] && !S.doneToday(['review']) ? {t:'The Evening Review', s:'Three questions. Pardon yourself. Sleep.', go:'#/review', d:'2 min', xp:'review'} : {t:'All done today.', s:'Phone out of reach. Sleep.'};
   if (!S.doneToday(['cloud1', 'cloud5', 'cloud10'])) return {t:'Cloud Watching', s:'Sit on the floor and let thoughts drift by.', go:'#/calm/cloud', d:'1 to 10 min', xp:'cloud1'};
   if (!S.d.missions.some(function(m){ return S.dayKey(m.t) === today; })) { var i = Today.mission(); return {t:'One social rep', s:D.missions[i].t, go:'#/social/mission/' + i, d:'2 min', xp:'mission'}; }
   if (!S.doneToday(['burn'])) return {t:'Release the Ex\'s Shame', s:'Type what you\'re carrying. Burn it.', go:'#/unlearn/burn', d:'1 min', xp:'burn'};
