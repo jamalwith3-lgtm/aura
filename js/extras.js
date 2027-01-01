@@ -65,7 +65,7 @@ UI.route('settings', function(){
     '<div class="card stack-s"><span class="label">PIN lock</span><p class="small">' + (S.d.pin ? 'A PIN is set.' : 'Optional.') + ' It\'s a privacy screen, not encryption. If you forget it, the only way back in is deleting your data.</p><div class="grid2">' + pinIn('p1', 'PIN') + pinIn('p2', 'Again') + '</div>' +
     '<div class="grid2"><button class="btn sm" data-a="pinSave">' + (S.d.pin ? 'Change PIN' : 'Set PIN') + '</button>' + (S.d.pin ? '<button class="btn sm ghost" data-a="pinOff">Remove PIN</button>' : '') + '</div></div>' +
     '<a class="card tap row" href="#/reminders" style="color:inherit;text-decoration:none">' + UI.icon('bell') + '<div class="grow"><b>Reminders</b><div class="small faint">' + (S.d.push ? 'On · 8 AM and 9 PM' : 'Off') + '</div></div>' + UI.icon('right') + '</a>' +
-    '<div class="card stack-s"><span class="label">Install on your phone</span><p class="small">iPhone: open this in Safari, tap Share, then Add to Home Screen. Android: open the browser menu, then Install app. It works offline after that.</p></div>' +
+    '<div class="card stack-s"><span class="label">Install on your phone</span><p class="small">iPhone: in Safari tap •••, then Share, then Add to Home Screen, with Open as Web App on. Android: open the browser menu, then Install app. It works offline after that.</p></div>' +
     '<div class="card stack-s"><span class="label">Backup</span><p class="small">Everything lives only on this phone. A backup file holds your private notes, so keep it somewhere only you can open.</p><div class="grid2"><button class="btn sm" data-a="expGet">Export</button><label class="btn sm" for="imp">Import</label></div><input type="file" id="imp" accept="application/json,.json" hidden></div>' +
     (f.del ? '<div class="card stack-s" style="border-color:rgba(245,158,11,.45)"><h3>Delete everything?</h3><p class="small">This wipes XP, logs, journal, plans and your letter from this phone. It can\'t be undone. Type DELETE to confirm.</p><input type="text" id="delT" autocomplete="off" placeholder="DELETE"><div class="grid2"><button class="btn sm" data-a="delYes">Delete all data</button><button class="btn sm ghost" data-a="delNo">Cancel</button></div></div>'
       : '<button class="btn ghost block" data-a="delAsk">Delete all data</button>') +
@@ -77,7 +77,7 @@ UI.act('pinSave', function(){ var a = UI.val('p1'), b = UI.val('p2'); if (!/^\d{
   S.d.pin = S.hash(a); S.save(); UI.unlocked = true; UI.toast('PIN set'); UI.keepY = true; UI.refresh(); });
 UI.act('pinOff', function(){ S.d.pin = null; S.save(); UI.toast('PIN removed'); UI.keepY = true; UI.refresh(); });
 UI.act('icsGet', function(){ UI.download('reminders.ics', X.ics(), 'text/calendar'); UI.toast('Open the file to add it to your calendar'); });
-UI.act('expGet', function(){ UI.download('aura-backup-' + S.today() + '.json', JSON.stringify(S.d), 'application/json'); });
+UI.act('expGet', function(){ S.d.lastBackup = Date.now(); S.save(); UI.download('aura-backup-' + S.today() + '.json', JSON.stringify(S.d), 'application/json'); });
 UI.act('delAsk', function(){ UI.flow.del = true; UI.keepY = true; UI.refresh(); });
 UI.act('delNo', function(){ UI.flow.del = false; UI.keepY = true; UI.refresh(); });
 UI.act('delYes', function(){ if (UI.val('delT').toUpperCase() !== 'DELETE') { UI.toast('Type DELETE to confirm'); return; } S.wipe(); UI.flow = {}; UI.unlocked = false; UI.toast('All data deleted'); UI.go('#/today'); });
@@ -143,5 +143,6 @@ UI.route('profile', function(){
       row('#/review', 'moon', '#FBBF24', 'The Evening Review', '9:00 PM') + row('#/letter', 'pen', '#5EEAD4', 'Cold-State Letter', S.d.letter ? 'Written' : 'Not written yet') +
       row('#/wrapped', 'spark', '#C4B5FD', 'Aura Wrapped', 'Your month in slides') + row('#/why', 'book', '#93C5FD', 'Why It Works', 'The research library') +
       row('#/low/on', 'battery', '#FBBF24', 'Low Battery Mode', 'Dead day? One job') + row('#/heavy', 'life', '#F9A8D4', 'If It Gets Heavy', '') + row('#/settings', 'sliders', '#A5B4FC', 'Settings', 'Name, PIN, backup') + '</div>' +
+    (!S.d.lastBackup || Date.now() - S.d.lastBackup > 30 * 864e5 ? '<a class="card tight row" href="#/settings" style="gap:12px;color:inherit;text-decoration:none;border-color:rgba(251,191,36,.4)">' + D.tile('copy', '#FBBF24') + '<div class="grow"><b>Back up your data</b><div class="small faint">' + (S.d.lastBackup ? 'Last backup ' + Math.floor((Date.now() - S.d.lastBackup) / 864e5) + ' days ago' : 'Never backed up. It only lives on this phone.') + '</div></div>' + UI.icon('right') + '</a>' : '') +
     '<p class="small faint center">No account, no login. Everything stays on this phone.</p></div>';
 });

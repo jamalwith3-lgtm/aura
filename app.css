@@ -407,3 +407,10 @@ canvas.confetti{position:fixed;inset:0;width:100vw;height:100vh;z-index:80;point
 .composer .send{flex:none;width:44px;height:44px;border-radius:14px;border:0;display:grid;place-items:center;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--p1),var(--p2))}
 /* v8 fix: clip sideways overflow without turning body into a scroll box, so the pinned Ask composer works */
 html,body{overflow-x:clip}
+/* v9: colored Ask topics, topic accent on answers, keyboard-aware composer */
+.pill.topic i{width:8px;height:8px;border-radius:50%;background:var(--tc);box-shadow:0 0 6px var(--tc)}
+.pill.topic.on{background:linear-gradient(135deg,color-mix(in srgb,var(--tc) 75%,#000 10%),color-mix(in srgb,var(--tc) 45%,#000 30%));border-color:transparent}
+.pill.topic.on i{background:#fff;box-shadow:none}
+.msg.ai{border-left:3px solid color-mix(in srgb,var(--tc,#A855F7) 70%,transparent)}
+body.kb .nav{display:none}
+body.kb .composer{bottom:calc(var(--kb,0px) + 8px)}

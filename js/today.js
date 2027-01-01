@@ -85,7 +85,7 @@ Today.pills = function(){
 };
 Today.install = function(){
   if (S.d.seen.a2hs || !window.P || P.standalone()) return '';
-  var body = P.ios() ? 'Tap <b>Share</b>, then <b>Add to Home Screen</b>. It keeps your data safe and lets reminders work.' : (P.installEvt ? 'Install it like an app. Works offline.' : '');
+  var body = P.ios() ? 'In Safari tap <b>•••</b>, then <b>Share</b>, then <b>Add to Home Screen</b>, with Open as Web App on. It keeps your data safe and lets reminders work.' : (P.installEvt ? 'Install it like an app. Works offline.' : '');
   if (!body) return '';
   return '<div class="card tight row">' + UI.icon('plus') + '<div class="grow small"><b style="color:var(--fg)">Add Aura to your Home Screen</b><br>' + body + '</div>' +
     (P.installEvt ? '<button class="btn sm primary" data-a="install">Install</button>' : '') + '<button class="icon-btn" data-a="seen" data-k="a2hs" aria-label="Dismiss">' + UI.icon('x') + '</button></div>';
