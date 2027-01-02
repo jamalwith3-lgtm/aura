@@ -1,6 +1,12 @@
 /* What's new. Newest first. */
 window.CHANGELOG = [
  {
+  "date": "2027-01-02",
+  "items": [
+   "New guide section: Trading bots, what we tested and what works. 619 bot variants were tested on free data with real fees; none beat the monthly plan. It covers why most bots lose, prop firms that allow or ban bots, safety rules for bots and AI, and what you can do at 15."
+  ]
+ },
+ {
   "date": "2027-01-01",
   "items": [
    "New guide sections: Your path at 15 (what you can do now, with a parent, at 18 and at 21), Your AED 1,000 plan (a plan for a small account, with fees in dirhams and a buy-at-AED-500 rule) and Staying safe (scams aimed at teens, why no leverage or day trading, when trading starts to feel like gambling).",
